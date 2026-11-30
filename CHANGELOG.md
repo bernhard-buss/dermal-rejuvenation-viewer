@@ -2,6 +2,10 @@
 
 Newest version first. Each entry says what you can do or see differently.
 
+## 0.20.1 — 2026-11-30
+
+- **Fixed: the injection depth slider now reaches deep dermis on thick body sites.** Its upper limit was 1980 µm while dermis thickness and slice depth go up to 4000 µm; it now runs to 3980 µm (still kept 20 µm inside the selected dermis).
+
 ## 0.20.0 — 2026-11-19
 
 - **The skin above and below the dermis is now part of the model.** The junction of epidermis and dermis is no longer a wall: as measured, proteins cross it, spread in the viable epidermis and stop at its tight junctions under the stratum corneum, and the epidermis takes some of the signal up. Below, the fat continues the dermis and clears the signal more slowly than the dermis does. Step 1 has new values for both: *Diffusion in the epidermis* (half the dermal value, measured), *Uptake in the epidermis* (per volume against the reticular dermis: 350, from counted cells, which make the epidermis 195 to 622 times as dense as the dermis, with the uptake per cell taken as equal, which nobody has compared directly; so the epidermis clears the signal within a few µm and acts nearly as an absorbing junction), *Stratum corneum* (the epidermis less this is the layer the signal enters), and *Clearance in the fat* (2 to 20 times slower than the dermis, measured for injected proteins). Help › *Above the dermis* and *Below the dermis* give the sources.

@@ -358,7 +358,7 @@ a.cite{text-decoration:none;border-bottom:1px dotted var(--teal)}
 <script src="data/parameters.js"></script>
 <script>
 "use strict";
-const VERSION = "0.20.0";
+const VERSION = "0.20.1";
 const $ = id => document.getElementById(id);
 function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
 
@@ -2201,7 +2201,20 @@ const groupSliders = g => {                                        // primary va
 // body site and sex: dermis and epidermis thickness), computed by dermsim.params from measurements.
 // An advanced value moved by hand stays as it is when the selection changes ("custom"), and the
 // selection itself is kept, for whatever else it may come to influence.
-const AGES = (DP.presets && DP.presets.groups) || [], YEARS = (DP.presets && DP.presets.years) || null, AGE_RENAMED = (DP.presets && DP.presets.renamed) || {};
+const PROV = (DP.presets && DP.presets.prov) || [];
+const withProv = o => (o && typeof o.p === "number" ? { ...o, ...PROV[o.p] } : o);
+const hydrateGroup = g => {
+  if (!PROV.length) return g;
+  const mapObj = (o, fn) => { const r = {}; for (const k in o || {}) r[k] = fn(o[k]); return r; };
+  return { ...g,
+    provenance: mapObj(g.provenance, x => typeof x === "number" ? PROV[x] : x),
+    factor: mapObj(g.factor, withProv),
+    sitefactor: mapObj(g.sitefactor, by => mapObj(by, withProv)),
+    epidermis: mapObj(g.epidermis, withProv),
+    junction: g.junction ? { amplitude: mapObj(g.junction.amplitude, withProv), density: mapObj(g.junction.density, withProv) } : g.junction,
+    shown: mapObj(g.shown, withProv) };
+};
+const AGES = ((DP.presets && DP.presets.groups) || []).map(hydrateGroup), YEARS = (DP.presets && DP.presets.years) || null, AGE_RENAMED = (DP.presets && DP.presets.renamed) || {};
 const ETH_RENAMED = (DP.basic && DP.basic.ethnicity.renamed) || {};   // the five ethnicities used until 2026-11-18, read as their groups
 const ethOf = e => ETH_RENAMED[e] || e;
 const ptSuggested = eth => { const s = DP.basic && DP.basic.phototype_suggested && DP.basic.phototype_suggested[ethOf(eth)]; return s ? s.value : null; };   // null: no source gives one
@@ -2222,7 +2235,7 @@ function ageEntry(sel) {
     const raw = {}; for (const q in g.raw) raw[q] = g.raw[q].value;
     return { ...g, raw, years: null, age: g.at, label: ageLabel(g) };
   }
-  const run = k => YEARS.provenance[k].find(r => y >= r.from && y <= r.to);
+  const run = k => { const r = YEARS.provenance[k].find(x => Array.isArray(x) ? y >= x[0] && y <= x[1] : y >= x.from && y <= x.to); return Array.isArray(r) ? PROV[r[2]] : r; };
   const values = {}, raw = {}, provenance = {}, shown = {};
   for (const k in YEARS.values) values[k] = YEARS.values[k][y];
   for (const q in YEARS.raw) { raw[q] = YEARS.raw[q][y]; provenance[q] = run(q); }
@@ -3265,7 +3278,7 @@ const HELP = [
       <p>reproduces exactly what you were looking at — and so do <code>optimize</code>, <code>time</code>, <code>sweep</code> and <code>scaffold</code>. Useful for attaching a design to an email or a lab notebook, for keeping several variants side by side, and for taking a design from the browser into the pipeline without typing numbers.</p>
       <p><b>Load YAML</b> reads such a file back, and also the pipeline's own <code>config/parameters.yaml</code> or a plain JSON file of <code>key: value</code> pairs. Only the values, the pattern, the colouring and the sites are taken; labels, sources and notes always come from this build of the viewer, so a file cannot put an unchecked source on screen. Values outside a slider's range are clamped and unknown names are ignored — the button says how many of each. A file saved before a parameter was renamed loads as well: the old name is read as the new one, and the next <b>Save YAML</b> writes the new names.</p>`],
     ["share", "Sharing a view", () => `<p>The address in your browser always holds the current view: every value that differs from its default (all sliders), the pattern, the colouring and, for a custom layout, the position and depth of every site. <b>Copy link</b> copies it; whoever opens the link sees the same view. A link to a help entry (e.g. <code>#help/model/window</code>) can be added at the end and opens that entry. For a file you can keep or hand to the pipeline, use <a href="#help/start/yaml" data-help="start/yaml">Save YAML</a>.</p>
-      <p>Address parameters: ${PARAMS.map(p => `<code>${p.key}</code>`).join(", ")} (each in the unit of its slider), <code>age</code>, <code>sex</code>, <code>site</code>, <code>ethnicity</code>, <code>phototype</code>, <code>pattern</code> (hex, square, random, custom), <code>show=concentration</code> or <code>show=response</code>, <code>scaffold=patch</code>, and <code>sites=x,y,z;…</code> in µm for custom layouts. Values outside a slider's range are clamped to it. A link made before a parameter was renamed still opens: the old name is read (${Object.entries(RENAMED).map(([o, nw]) => `<code>${o}</code> as <code>${nw}</code>`).join(", ") || "none so far"}) and the address is rewritten with the new one.${Object.keys(REMAPPED).length ? ` A parameter whose values changed meaning is read the same way: ${Object.entries(REMAPPED).map(([o, e]) => `<code>${o}</code> as <code>${e.to}</code> (${e.note})`).join(", ")}.` : ""}</p>`],
+      <p>Address parameters: ${PARAMS.map(p => `<code>${p.key}</code>`).join(", ")} (each in the unit of its slider), <code>age</code>, <code>years</code>, <code>sex</code>, <code>site</code>, <code>ethnicity</code>, <code>phototype</code>, <code>pattern</code> (hex, square, random, custom), <code>show=concentration</code> or <code>show=response</code>, <code>scaffold=patch</code>, and <code>sites=x,y,z;…</code> in µm for custom layouts. Values outside a slider's range are clamped to it. A link made before a parameter was renamed still opens: the old name is read (${Object.entries(RENAMED).map(([o, nw]) => `<code>${o}</code> as <code>${nw}</code>`).join(", ") || "none so far"}) and the address is rewritten with the new one.${Object.keys(REMAPPED).length ? ` A parameter whose values changed meaning is read the same way: ${Object.entries(REMAPPED).map(([o, e]) => `<code>${o}</code> as <code>${e.to}</code> (${e.note})`).join(", ")}.` : ""}</p>`],
     ["status", "What the badges mean", () => `<p>Every value carries a badge; click it for its entry under <a href="#help/params" data-help="params">Parameters</a>.</p>
       <table><tr><td><span class="badge b-src">source</span></td><td>the default is a published value, checked against the source (abstract or full text) and listed under <a href="#help/refs" data-help="refs">References</a></td></tr>
       <tr><td><span class="badge b-ana">analogue</span></td><td>published value, checked against the source, but measured in a related system (other cells, another signal, another set-up) or as a related quantity (all nuclei instead of fibroblasts only); used until the value itself is measured in aged human dermis</td></tr>
