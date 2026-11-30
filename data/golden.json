@@ -176,6 +176,7 @@
     },
     "faithful": true,
     "cellular_share": 0.9945205756477475,
+    "chemical_lambda": 1621.114828284331,
     "papillary_cell_share": 0.36980005389955306,
     "samples": {
      "8": [
@@ -332,6 +333,12 @@
       0.6637875985890531
      ]
     ]
+   },
+   "cluster_packing": {
+    "volume_um3": 14137166.941154068,
+    "volume_per_cell_um3": 353.4291735288517,
+    "cell_spacing_um": 7.070239601100863,
+    "cells_per_ml": 2829421210.522584
    },
    "hill": [
     [
@@ -664,6 +671,7 @@
     },
     "faithful": true,
     "cellular_share": 0.9945205756477475,
+    "chemical_lambda": 1621.114828284331,
     "papillary_cell_share": 0.0506,
     "samples": {
      "8": [
@@ -820,6 +828,12 @@
       1.0
      ]
     ]
+   },
+   "cluster_packing": {
+    "volume_um3": 14137166.941154068,
+    "volume_per_cell_um3": 353.4291735288517,
+    "cell_spacing_um": 7.070239601100863,
+    "cells_per_ml": 2829421210.522584
    },
    "hill": [
     [
@@ -1152,6 +1166,7 @@
     },
     "faithful": false,
     "cellular_share": 0.9657535977984216,
+    "chemical_lambda": 1621.114828284331,
     "papillary_cell_share": 0.36980005389955306,
     "samples": {
      "8": [
@@ -1308,6 +1323,12 @@
       0.6637875985890531
      ]
     ]
+   },
+   "cluster_packing": {
+    "volume_um3": 268082.573106329,
+    "volume_per_cell_um3": 1.3404128655316452,
+    "cell_spacing_um": 1.1025869870418126,
+    "cells_per_ml": 746038795743.2594
    },
    "hill": [
     [
@@ -1696,6 +1717,7 @@
     },
     "faithful": true,
     "cellular_share": 0.6265873774761238,
+    "chemical_lambda": 2618.336654119243,
     "papillary_cell_share": 0.0506,
     "samples": {
      "8": [
@@ -1852,6 +1874,12 @@
       1.0
      ]
     ]
+   },
+   "cluster_packing": {
+    "volume_um3": 113097335.52923255,
+    "volume_per_cell_um3": 2827.4333882308138,
+    "cell_spacing_um": 14.140479202201725,
+    "cells_per_ml": 353677651.315323
    },
    "hill": [
     [
@@ -2200,6 +2228,7 @@
     },
     "faithful": true,
     "cellular_share": 0.9945205756477475,
+    "chemical_lambda": 1621.114828284331,
     "papillary_cell_share": 0.36980005389955306,
     "samples": {
      "8": [
@@ -2356,6 +2385,12 @@
       0.6637875985890531
      ]
     ]
+   },
+   "cluster_packing": {
+    "volume_um3": 14137166.941154068,
+    "volume_per_cell_um3": 353.4291735288517,
+    "cell_spacing_um": 7.070239601100863,
+    "cells_per_ml": 2829421210.522584
    },
    "hill": [
     [
@@ -2624,6 +2659,7 @@
     },
     "faithful": false,
     "cellular_share": 0.9945205756477475,
+    "chemical_lambda": 1621.114828284331,
     "papillary_cell_share": 0.36980005389955306,
     "samples": {
      "8": [
@@ -2780,6 +2816,12 @@
       0.6637875985890531
      ]
     ]
+   },
+   "cluster_packing": {
+    "volume_um3": 14137166.941154068,
+    "volume_per_cell_um3": 353.4291735288517,
+    "cell_spacing_um": 7.070239601100863,
+    "cells_per_ml": 2829421210.522584
    },
    "hill": [
     [
@@ -3211,6 +3253,7 @@
     },
     "faithful": true,
     "cellular_share": 0.9945205756477475,
+    "chemical_lambda": 1621.114828284331,
     "papillary_cell_share": 0.36980005389955306,
     "samples": {
      "8": [
@@ -3367,6 +3410,12 @@
       0.6637875985890531
      ]
     ]
+   },
+   "cluster_packing": {
+    "volume_um3": 14137166.941154068,
+    "volume_per_cell_um3": 353.4291735288517,
+    "cell_spacing_um": 7.070239601100863,
+    "cells_per_ml": 2829421210.522584
    },
    "hill": [
     [
@@ -3781,6 +3830,7 @@
     },
     "faithful": false,
     "cellular_share": 0.9945205756477475,
+    "chemical_lambda": 1621.114828284331,
     "papillary_cell_share": 0.36980005389955306,
     "samples": {
      "8": [
@@ -3937,6 +3987,12 @@
       0.6637875985890531
      ]
     ]
+   },
+   "cluster_packing": {
+    "volume_um3": 14137166.941154068,
+    "volume_per_cell_um3": 353.4291735288517,
+    "cell_spacing_um": 7.070239601100863,
+    "cells_per_ml": 2829421210.522584
    },
    "hill": [
     [
@@ -4301,6 +4357,7 @@
     },
     "faithful": true,
     "cellular_share": 0.9945205756477475,
+    "chemical_lambda": 1621.114828284331,
     "papillary_cell_share": 0.36980005389955306,
     "samples": {
      "8": [
@@ -4457,6 +4514,12 @@
       0.6637875985890531
      ]
     ]
+   },
+   "cluster_packing": {
+    "volume_um3": 14137166.941154068,
+    "volume_per_cell_um3": 353.4291735288517,
+    "cell_spacing_um": 7.070239601100863,
+    "cells_per_ml": 2829421210.522584
    },
    "hill": [
     [
@@ -4827,6 +4890,7 @@
     },
     "faithful": false,
     "cellular_share": 0.9799087773750741,
+    "chemical_lambda": 846.5996080282798,
     "papillary_cell_share": 0.3930635838150289,
     "samples": {
      "8": [
@@ -4983,6 +5047,12 @@
       0.7225433526011561
      ]
     ]
+   },
+   "cluster_packing": {
+    "volume_um3": 904778.6842338603,
+    "volume_per_cell_um3": 22.619467105846507,
+    "cell_spacing_um": 2.828095840440345,
+    "cells_per_ml": 44209706414.415375
    },
    "hill": [
     [
@@ -5403,6 +5473,7 @@
     },
     "faithful": true,
     "cellular_share": 0.9965683083943846,
+    "chemical_lambda": 1621.114828284331,
     "papillary_cell_share": 0.48171475115563606,
     "samples": {
      "8": [
@@ -5559,6 +5630,12 @@
       0.562037723972033
      ]
     ]
+   },
+   "cluster_packing": {
+    "volume_um3": 14137166.941154068,
+    "volume_per_cell_um3": 353.4291735288517,
+    "cell_spacing_um": 7.070239601100863,
+    "cells_per_ml": 2829421210.522584
    },
    "hill": [
     [
@@ -5927,6 +6004,7 @@
     },
     "faithful": true,
     "cellular_share": 0.989100872241553,
+    "chemical_lambda": 1621.114828284331,
     "papillary_cell_share": 0.11244444444444444,
     "samples": {
      "8": [
@@ -6083,6 +6161,12 @@
       1.0
      ]
     ]
+   },
+   "cluster_packing": {
+    "volume_um3": 3053628.0592892785,
+    "volume_per_cell_um3": 76.34070148223196,
+    "cell_spacing_um": 4.242143760660518,
+    "cells_per_ml": 13099172270.937891
    },
    "hill": [
     [
@@ -6435,6 +6519,7 @@
     },
     "faithful": true,
     "cellular_share": 0.9945205756477475,
+    "chemical_lambda": 1621.114828284331,
     "papillary_cell_share": 0.52730983070612,
     "samples": {
      "8": [
@@ -6591,6 +6676,12 @@
       0.520583886887533
      ]
     ]
+   },
+   "cluster_packing": {
+    "volume_um3": 14137166.941154068,
+    "volume_per_cell_um3": 353.4291735288517,
+    "cell_spacing_um": 7.070239601100863,
+    "cells_per_ml": 2829421210.522584
    },
    "hill": [
     [
@@ -6808,6 +6899,7 @@
     },
     "faithful": true,
     "cellular_share": 0.9945205756477475,
+    "chemical_lambda": 1621.114828284331,
     "papillary_cell_share": 0.36980005389955306,
     "samples": {
      "8": [
@@ -6964,6 +7056,12 @@
       0.6637875985890531
      ]
     ]
+   },
+   "cluster_packing": {
+    "volume_um3": 14137166.941154068,
+    "volume_per_cell_um3": 353.4291735288517,
+    "cell_spacing_um": 7.070239601100863,
+    "cells_per_ml": 2829421210.522584
    },
    "hill": [
     [
@@ -7307,6 +7405,7 @@
     },
     "faithful": true,
     "cellular_share": 0.9945205756477475,
+    "chemical_lambda": 1621.114828284331,
     "papillary_cell_share": 0.36980005389955306,
     "samples": {
      "8": [
@@ -7463,6 +7562,12 @@
       0.6637875985890531
      ]
     ]
+   },
+   "cluster_packing": {
+    "volume_um3": 14137166.941154068,
+    "volume_per_cell_um3": 141.3716694115407,
+    "cell_spacing_um": 5.209397078678045,
+    "cells_per_ml": 7073553026.306459
    },
    "hill": [
     [
@@ -7832,6 +7937,7 @@
     },
     "faithful": true,
     "cellular_share": 0.9799087773750741,
+    "chemical_lambda": 846.5996080282798,
     "papillary_cell_share": 0.5261121856866537,
     "samples": {
      "8": [
@@ -7988,6 +8094,12 @@
       0.6286266924564797
      ]
     ]
+   },
+   "cluster_packing": {
+    "volume_um3": 904778.6842338603,
+    "volume_per_cell_um3": 22.619467105846507,
+    "cell_spacing_um": 2.828095840440345,
+    "cells_per_ml": 44209706414.415375
    },
    "hill": [
     [
@@ -8342,6 +8454,7 @@
     },
     "faithful": true,
     "cellular_share": 0.9965683083943846,
+    "chemical_lambda": 1621.114828284331,
     "papillary_cell_share": 0.52730983070612,
     "samples": {
      "8": [
@@ -8498,6 +8611,12 @@
       0.520583886887533
      ]
     ]
+   },
+   "cluster_packing": {
+    "volume_um3": 14137166.941154068,
+    "volume_per_cell_um3": 353.4291735288517,
+    "cell_spacing_um": 7.070239601100863,
+    "cells_per_ml": 2829421210.522584
    },
    "hill": [
     [
@@ -8724,6 +8843,7 @@
     },
     "faithful": true,
     "cellular_share": 0.9945205756477475,
+    "chemical_lambda": 1621.114828284331,
     "papillary_cell_share": 0.0506,
     "samples": {
      "8": [
@@ -8880,6 +9000,12 @@
       1.0
      ]
     ]
+   },
+   "cluster_packing": {
+    "volume_um3": 14137166.941154068,
+    "volume_per_cell_um3": 353.4291735288517,
+    "cell_spacing_um": 7.070239601100863,
+    "cells_per_ml": 2829421210.522584
    },
    "hill": [
     [
@@ -9262,6 +9388,7 @@
     },
     "faithful": false,
     "cellular_share": 0.9945205756477475,
+    "chemical_lambda": 1621.114828284331,
     "papillary_cell_share": 0.48171475115563606,
     "samples": {
      "8": [
@@ -9418,6 +9545,12 @@
       0.562037723972033
      ]
     ]
+   },
+   "cluster_packing": {
+    "volume_um3": 14137166.941154068,
+    "volume_per_cell_um3": 353.4291735288517,
+    "cell_spacing_um": 7.070239601100863,
+    "cells_per_ml": 2829421210.522584
    },
    "hill": [
     [
@@ -9766,6 +9899,7 @@
     },
     "faithful": true,
     "cellular_share": 0.9945205756477475,
+    "chemical_lambda": 1621.114828284331,
     "papillary_cell_share": 0.36980005389955306,
     "samples": {
      "8": [
@@ -9922,6 +10056,12 @@
       0.6637875985890531
      ]
     ]
+   },
+   "cluster_packing": {
+    "volume_um3": 14137166.941154068,
+    "volume_per_cell_um3": 353.4291735288517,
+    "cell_spacing_um": 7.070239601100863,
+    "cells_per_ml": 2829421210.522584
    },
    "hill": [
     [

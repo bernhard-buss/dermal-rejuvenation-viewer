@@ -12,7 +12,7 @@ const api = new Function(`"use strict";${block[1]}
   return { derived, kernel, buildField, latticeAt, holePoint, criticalSpacing, singleReach, sitesPerCm2, fractions, unitCellFractions, unitCellCoverage, viewCoverage, levelDepths, nLevels, optimise, clustersApart,
     dermisModel, depthSamples, papillaryCellShare, besselJ, j0Zeros, depthGrid, nModes, siteTable, siteColumns, tableAt, tableCol, DEPTH,
     survival, hill, timeAbove, windowTimes, median, exposure, scaffoldPlan, scaffoldPositions,
-    tissueProfile, tissueEffective, reductionIsFaithful, cellularShare, levelKernels, images, boundaryWeights, fatClosed,
+    tissueProfile, tissueEffective, reductionIsFaithful, cellularShare, chemicalLambda, clusterPacking, levelKernels, images, boundaryWeights, fatClosed,
     rng, gauss, spectral, fieldG, fieldLog, donor, realise, mcStats, monteCarlo, hetFaithful, insertedDepths, robustFrontSteps };`)();
 const golden = JSON.parse(readFileSync(new URL("../data/golden.json", import.meta.url), "utf8"));
 const rtol = golden.rtol ?? 1e-9;
@@ -50,6 +50,8 @@ for (const c of golden.cases) {
   const te = api.tissueEffective(p), tw = c.tissue;
   for (const k of ["D", "k", "lam", "scale"]) close(`${c.name} tissue.effective.${k}`, te[k], tw.effective[k], 1e-12);
   close(`${c.name} tissue.cellular_share`, api.cellularShare(p), tw.cellular_share, 1e-12);
+  if (tw.chemical_lambda !== undefined) close(`${c.name} tissue.chemical_lambda`, api.chemicalLambda(p), tw.chemical_lambda, 1e-12);
+  if (c.cluster_packing) { const cp = api.clusterPacking(p); for (const k of ["volume_um3", "volume_per_cell_um3", "cell_spacing_um", "cells_per_ml"]) close(`${c.name} cluster_packing.${k}`, cp[k], c.cluster_packing[k], 1e-12); }
   close(`${c.name} tissue.faithful`, api.reductionIsFaithful(p) ? 1 : 0, tw.faithful ? 1 : 0, 0);
   close(`${c.name} tissue.papillary_cell_share`, api.papillaryCellShare(p), tw.papillary_cell_share, 1e-12);
   for (const [nz, [zs, wc, wv]] of Object.entries(tw.samples)) {  // where coverage is counted, and the cells and volume each depth stands for

@@ -2,6 +2,10 @@
 
 Newest version first. Each entry says what you can do or see differently.
 
+## 0.21.0 — 2026-11-30
+
+- **Physical bounds shown in the Coverage panel and step 2.** Step 2 now shows the chemical-only ceiling on the decay length λ (`√(D / k_chem)`), and the Coverage panel warns whenever λ crosses it (where cellular uptake drops to zero). The Coverage panel also reports the geometric **cluster packing** (volume and equivalent spacing per cell inside radius R) and highlights values tighter than 10 µm/cell.
+
 ## 0.20.1 — 2026-11-30
 
 - **Fixed: the injection depth slider now reaches deep dermis on thick body sites.** Its upper limit was 1980 µm while dermis thickness and slice depth go up to 4000 µm; it now runs to 3980 µm (still kept 20 µm inside the selected dermis).
