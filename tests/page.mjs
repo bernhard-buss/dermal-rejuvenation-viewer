@@ -17,7 +17,7 @@ vm.runInNewContext(readFileSync(new URL("../data/parameters.js", import.meta.url
 const DP = ctx.window.DRV_PARAMS;
 if (!DP) fail("data/parameters.js does not define window.DRV_PARAMS");
 const keys = new Set(DP.parameters.map(p => p.key));
-for (const k of ["D", "lam", "sec", "mw", "con", "sage", "cfib", "hill", "tday", "a", "ncells", "R", "tsurv",
+for (const k of ["D", "lam", "sec", "mw", "con", "cpeak", "cprefib", "sage", "cfib", "hill", "tday", "a", "ncells", "R", "tsurv",
                  "levels", "dz", "z0", "H", "hep", "dneedle", "pen", "patch", "L", "zv", "ys"])
   if (!keys.has(k)) fail(`parameter ${k} missing`);
 for (const p of DP.parameters) {

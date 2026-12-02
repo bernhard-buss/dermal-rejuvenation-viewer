@@ -333,7 +333,7 @@ a.cite{text-decoration:none;border-bottom:1px dotted var(--teal)}
     <div class="panel apanel" data-pane="curve"><h2 class="acc-head" data-acc="right" data-pane="curve">Design curve <a class="hl" href="#help/metrics/curve" data-help="metrics/curve" title="Help: design curve">ⓘ</a><span class="chev" aria-hidden="true"></span></h2><div class="pbody">
       <canvas id="chart" width="660" height="380" aria-label="Share of the host cells below, inside and above the window against site spacing"></canvas>
       <div class="cap" id="chartCap"></div></div></div>
-    <div class="panel apanel" data-pane="readme"><h2 class="acc-head" data-acc="right" data-pane="readme">Read me first<span class="chev" aria-hidden="true"></span></h2><div class="pbody"><div class="note"><b>With every value taken from a published source, the dose does not add up:</b> 40,000 implanted cells secreting the measured amount of <i>active</i> TGF-β peak at about <span data-n="gapPeak"></span> ng/mL, some <span data-n="gapCentre"></span>× below the concentration that activates a fibroblast, and <span data-n="gapWorst"></span>× below it at the least-covered point of the default lattice. That is this model's first real prediction, and the reason to measure rather than assume. <a href="#help/model/dose" data-help="model/dose">What would close the gap</a>.<br><br>Each implant site is a sphere of cells secreting one signal into dermis, at steady state; the signal decays over the length λ. The goal is as many of the host cells as possible <b>inside the window</b>, between the activation threshold of the aged cells and the fibrotic ceiling. Use several <b>injection depths</b> to fill the volume, or let <b>Optimise</b> search for you. Every value has a badge saying where it comes from; click it, or any ⓘ, for details and references. <a href="#help/start/what" data-help="start/what">Quick start</a>.</div></div></div>
+    <div class="panel apanel" data-pane="readme"><h2 class="acc-head" data-acc="right" data-pane="readme">Read me first<span class="chev" aria-hidden="true"></span></h2><div class="pbody"><div class="note"><b>With every value taken from a published source, the dose still falls short:</b> 40,000 implanted cells secreting the pooled measured amount of <i>active</i> TGF-β (β1–β3, <span data-n="sec.def"></span> pg/10⁶ cells/day) peak at about <span data-n="gapPeak"></span> ng/mL — <span data-n="gapFloorCentre"></span>× below the aged-cell activation floor (<span data-n="agedFloor"></span> ng/mL at age 80; <span data-n="gapFloorWorst"></span>× at the least-covered point of the lattice) and <span data-n="gapPeakCentre"></span>× below the <span data-n="cpeak.def"></span> ng/mL optimal window. That is this model's first real prediction, and the reason to measure rather than assume. <a href="#help/model/dose" data-help="model/dose">What would close the gap</a>.<br><br>Each implant site is a sphere of cells secreting one pooled signal into dermis, at steady state; the signal decays over the length λ. The goal is as many of the host cells as possible inside the <b>yellow target band</b> (<code>c_peak</code>–<code>c_pre-fib</code>, optimal ECM synthesis without pre-fibrotic warning or fibrotic excess above <code>c_fib</code>). Use several <b>injection depths</b> to fill the volume, or let <b>Optimise</b> search for you. Every value has a badge saying where it comes from; click it, or any ⓘ, for details and references. <a href="#help/start/what" data-help="start/what">Quick start</a>.</div></div></div>
   </section>
 </main>
 <footer>Bernhard Buss (master thesis), supervised by Nicholas Lawler; group of Prof. G.V. Shivashankar (ETH Zurich / PSI). Builds on Roy et al., <i>Aging Cell</i> 2024 (<a href="https://doi.org/10.1111/acel.14032" target="_blank" rel="noopener">doi:10.1111/acel.14032</a>). Prototype, not peer-reviewed. Runs entirely in your browser; nothing is uploaded. <a href="#help/refs" data-help="refs">References</a> · <a href="#help/about" data-help="about">About</a></footer>
@@ -358,7 +358,7 @@ a.cite{text-decoration:none;border-bottom:1px dotted var(--teal)}
 <script src="data/parameters.js"></script>
 <script>
 "use strict";
-const VERSION = "0.21.0";
+const VERSION = "0.22.0";
 const $ = id => document.getElementById(id);
 function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
 
@@ -510,7 +510,8 @@ function derived(p, z) {                                           // source, th
   const surv = survival(p);
   const perNgml = (1000 / p.mw) * 1e-12 * NA_ / 1e15;              // molecules/µm³ per ng/mL
   return { k, kap, lam, D, thalf: Math.LN2 / k, qcell, Q, surv, Qt: Q * surv, perNgml,
-    con: p.con * p.sage * perNgml, cfib: p.cfib * perNgml, rc: p.R + 9.2 * lam };
+    con: p.con * p.sage * perNgml, cpeak: (p.cpeak ?? 1) * perNgml,
+    cprefib: (p.cprefib ?? 5) * perNgml, cfib: p.cfib * perNgml, rc: p.R + 9.2 * lam };
 }
 function kernel(p, d) {
   const kap = d.kap, R = p.R, x = kap * R;
@@ -814,6 +815,23 @@ function singleReach(p) {                                          // one site a
 // Shares below the threshold, in the window, above the ceiling. With `w` (one weight per
 // sample depth, values ordered depth by depth) each depth counts with its weight: points
 // are counted per depth and the depths added in order, as dermsim.model.fractions does.
+function bands(vals, d, w) {
+  const n = vals.length;
+  const classify = c => c < d.con ? 0 : c > d.cfib ? 4 : c >= d.cprefib ? 3 : c >= d.cpeak ? 2 : 1;
+  if (!w) {
+    const k = [0, 0, 0, 0, 0];
+    for (let i = 0; i < n; i++) k[classify(vals[i])]++;
+    return [k[0] / n, k[1] / n, k[2] / n, k[3] / n, k[4] / n];
+  }
+  const nz = w.length, per = n / nz, out = [0, 0, 0, 0, 0];
+  for (let m = 0; m < nz; m++) {
+    const k = [0, 0, 0, 0, 0];
+    for (let i = m * per; i < (m + 1) * per; i++) k[classify(vals[i])]++;
+    const wm = w[m];
+    for (let j = 0; j < 5; j++) out[j] += wm * k[j] / per;
+  }
+  return out;
+}
 function fractions(vals, d, w) {
   const n = vals.length;
   if (!w) { let u = 0, o = 0; for (let i = 0; i < n; i++) { const c = vals[i]; if (c < d.con) u++; else if (c > d.cfib) o++; } return [u / n, (n - u - o) / n, o / n]; }
@@ -838,13 +856,15 @@ function unitCellField(p, pat, a, nu, nz) {                        // nz depths 
 }
 function unitCellCoverage(p, pat, a, nu, nz) {                     // by host cells (the definition) and by dermis volume
   const F = unitCellField(p, pat, a, nu, nz);
-  return { cells: fractions(F.c, F.d, F.wc), volume: fractions(F.c, F.d, F.wv) };
+  const bc = bands(F.c, F.d, F.wc), bv = bands(F.c, F.d, F.wv);
+  return { cells: [bc[0], bc[1] + bc[2] + bc[3], bc[4]], volume: [bv[0], bv[1] + bv[2] + bv[3], bv[4]], bands: bc, bands_volume: bv };
 }
 const unitCellFractions = (p, pat, a, nu, nz) => unitCellCoverage(p, pat, a, nu, nz).cells;
 function viewCoverage(Fld, p, nxy, nz) {                           // the dermis in view, 0–H deep: by host cells and by volume
   const S = depthSamples(p, nz), vals = new Float64Array(nxy * nxy * nz); let k = 0;
   for (let l = 0; l < nz; l++) for (let j = 0; j < nxy; j++) for (let i = 0; i < nxy; i++) vals[k++] = Fld.at((i + 0.5) / nxy * p.L, (j + 0.5) / nxy * p.L, S.z[l]);
-  return { cells: fractions(vals, Fld.d, S.even ? null : S.wc), volume: fractions(vals, Fld.d, S.even ? null : S.wv) };
+  const bc = bands(vals, Fld.d, S.even ? null : S.wc), bv = bands(vals, Fld.d, S.even ? null : S.wv);
+  return { cells: [bc[0], bc[1] + bc[2] + bc[3], bc[4]], volume: [bv[0], bv[1] + bv[2] + bv[3], bv[4]], bands: bc, bands_volume: bv };
 }
 // --- graded response, survival, time in the window (dermsim.response) -----------
 function hill(c, ec50, n) {                                        // R(c) = cⁿ/(EC50ⁿ + cⁿ)
@@ -879,14 +899,16 @@ function weightedMedian(v, w) {                                    // the value 
 function exposure(p, pat, a, nu, nz) {                             // response and days in the window of the host cells, one lattice cell
   const F = unitCellField({ ...p, tday: 0 }, pat, a, nu, nz), d0 = F.d, d = derived(p), n = F.c.length, tw = new Float64Array(n);
   const per = F.wc ? n / F.wc.length : 1;                          // one weight per depth → one per sample
-  let act = 0, ever = 0, sum = 0, max = 0;
+  let act = 0, ever = 0, sum = 0, sumPeak = 0, max = 0;
   for (let i = 0; i < n; i++) {
-    const c0 = F.c[i], t = windowTimes(c0, d0, p.tsurv)[2], w = F.wc ? F.wc[Math.floor(i / per)] / per : 1;
-    tw[i] = t; sum += w * t; if (t > 0) ever += w; if (t > max) max = t;
+    const c0 = F.c[i], t = windowTimes(c0, d0, p.tsurv)[2];
+    const tp = Math.max(timeAbove(c0, d0.cpeak, p.tsurv) - timeAbove(c0, d0.cprefib, p.tsurv), 0);
+    const w = F.wc ? F.wc[Math.floor(i / per)] / per : 1;
+    tw[i] = t; sum += w * t; sumPeak += w * tp; if (t > 0) ever += w; if (t > max) max = t;
     act += w * hill(c0 * d.surv, d.con, p.hill);
   }
-  if (!F.wc) return { activation: act / n, ever: ever / n, days_mean: sum / n, days_median: median(tw), days_max: max };
-  return { activation: act, ever, days_mean: sum, days_median: weightedMedian(tw, Float64Array.from(tw, (_, i) => F.wc[Math.floor(i / per)] / per)), days_max: max };
+  if (!F.wc) return { activation: act / n, ever: ever / n, days_mean: sum / n, days_median: median(tw), days_max: max, peak_days_mean: sumPeak / n };
+  return { activation: act, ever, days_mean: sum, days_median: weightedMedian(tw, Float64Array.from(tw, (_, i) => F.wc[Math.floor(i / per)] / per)), days_max: max, peak_days_mean: sumPeak };
 }
 // --- the injection scaffold: needle tracks of a design (dermsim.scaffold) -------
 const SCAFFOLD_MAX_DRAW = 6000;
@@ -1027,10 +1049,11 @@ function stackField(tabs, Qt, p, pattern, n, dz, z0, o) {         // nz × nu² 
   for (let i = 0; i < F.length; i++) F[i] = F[i] * Qt;
   return F;
 }
-function paretoFront(cands) {                                      // best coverage for each dose
-  const srt = [...cands].sort((x, y) => (x.cells_per_cm2 - y.cells_per_cm2) || (y.window - x.window) || (x.a - y.a) || (x.levels - y.levels) || (x.dz - y.dz) || (x.z0 - y.z0));
+function paretoFront(cands) {                                      // best yellow-band coverage for each dose
+  const score = c => c.yellow ?? c.window;
+  const srt = [...cands].sort((x, y) => (x.cells_per_cm2 - y.cells_per_cm2) || (score(y) - score(x)) || (x.a - y.a) || (x.levels - y.levels) || (x.dz - y.dz) || (x.z0 - y.z0));
   const front = []; let best = -1;
-  for (const c of srt) if (c.window > best + 1e-12) { front.push(c); best = c.window; }
+  for (const c of srt) { const s = score(c); if (s > best + 1e-12) { front.push(c); best = s; } }
   return front;
 }
 function spreadFront(front, keep) {
@@ -1096,8 +1119,8 @@ function* optimiseSteps(p, pattern, mode, optsIn) {                // yields pro
           : layoutField(tabs, nodes, media.get([n, dz, z0].join("|")), Dref, p, pattern, n, dz, z0, o, S.z), N = F.length, V = new Float64Array(N);
         for (const c of cells) {
           const sc = c / p.ncells; for (let i = 0; i < N; i++) V[i] = F[i] * sc;
-          const [under, win, over] = fractions(V, d, wc);
-          cands.push({ mode, a, levels: n, dz, z0, ncells: c, below: under, window: win, above: over, cells_per_cm2: sitesPerCm2(pattern, a, n) * c });
+          const [under, gen, yel, ora, over] = bands(V, d, wc);
+          cands.push({ mode, a, levels: n, dz, z0, ncells: c, below: under, gentle: gen, yellow: yel, orange: ora, window: gen + yel + ora, above: over, cells_per_cm2: sitesPerCm2(pattern, a, n) * c });
         }
       }
     }
@@ -1106,10 +1129,10 @@ function* optimiseSteps(p, pattern, mode, optsIn) {                // yields pro
   const front = spreadFront(paretoFront(cands.filter(c => c.above <= ostar + 1e-12)), o.keep);
   for (const sol of front) {
     const q = { ...p, a: sol.a, levels: sol.levels, dz: sol.dz, z0: sol.z0, ncells: sol.ncells };
-    const cov = unitCellCoverage(q, pattern, sol.a, nu, o.nz), [u, w, ov] = cov.cells;
-    sol.exact = { below: u, window: w, above: ov, volume: cov.volume[1] };
+    const cov = unitCellCoverage(q, pattern, sol.a, nu, o.nz), bc = cov.bands, bv = cov.bands_volume;
+    sol.exact = { below: bc[0], gentle: bc[1], yellow: bc[2], orange: bc[3], window: bc[1] + bc[2] + bc[3], above: bc[4], volume: cov.volume[1], yellow_volume: bv[2] };
   }
-  return { mode, pattern, evaluated: cands.length, lam_nodes: nodes, ostar, points: cands.map(c => [c.cells_per_cm2, c.window, c.above]), front };
+  return { mode, pattern, evaluated: cands.length, lam_nodes: nodes, ostar, points: cands.map(c => [c.cells_per_cm2, c.window, c.above, c.yellow]), front };
 }
 function optimise(p, pattern, mode, opts) { const g = optimiseSteps(p, pattern, mode, opts); let r; while (!(r = g.next()).done); return r.value; }
 
@@ -1247,19 +1270,25 @@ function insertedDepths(q, zs, zpen) {                             // this appli
 }
 function scoreTissue(q, d, c, sen, e, w) {                        // dermsim.hetero._score
   const n = c.length, ec50 = new Array(n), th = q.tsurv;
-  let wHost = 0, wAll = 0, wIn = 0, wBelow = 0, wAbove = 0, w2 = 0, wDays = 0, nSen = 0;
+  let wHost = 0, wAll = 0, wBelow = 0, wGentle = 0, wYellow = 0, wOrange = 0, wAbove = 0, w2 = 0, wDays = 0, nSen = 0;
   for (let j = 0; j < n; j++) {
     const wj = w[j], sasp = Math.max(1 + q.ksasp * q.fsen * wj, 0.05), t = d.con * Math.exp(q.sigec * e[j]) * sasp;
     ec50[j] = t; wAll += wj;
     if (sen[j]) { nSen++; continue; }
     wHost += wj; w2 += wj * wj;
-    if (c[j] < t) wBelow += wj; else if (c[j] > d.cfib) wAbove += wj; else wIn += wj;
-    const c0 = d.surv > 0 ? c[j] / d.surv : 0;
+    const cj = c[j];
+    if (cj < t) wBelow += wj;
+    else if (cj > d.cfib) wAbove += wj;
+    else if (cj >= d.cprefib) wOrange += wj;
+    else if (cj >= d.cpeak) wYellow += wj;
+    else wGentle += wj;
+    const c0 = d.surv > 0 ? cj / d.surv : 0;
     const on = c0 > t ? th * Math.log2(c0 / t) : 0, over = c0 > d.cfib ? th * Math.log2(c0 / d.cfib) : 0;
     wDays += wj * Math.max(on - over, 0);
   }
-  const sh = v => wHost > 0 ? v / wHost : 0;
-  return { coverage: sh(wIn), below: sh(wBelow), above: sh(wAbove), coverage_all: wAll > 0 ? wIn / wAll : 0,
+  const wIn = wGentle + wYellow + wOrange, sh = v => wHost > 0 ? v / wHost : 0;
+  return { coverage: sh(wIn), below: sh(wBelow), gentle: sh(wGentle), yellow: sh(wYellow), orange: sh(wOrange), above: sh(wAbove),
+    coverage_all: wAll > 0 ? wIn / wAll : 0,
     days: sh(wDays), n_eff: w2 > 0 ? wHost * wHost / w2 : 0, ec50, n_host: n - nSen, n_senescent: nSen };
 }
 function realise(p, pattern, seed, nTargets, custom) {             // one random tissue and the coverage in it
@@ -1270,7 +1299,8 @@ function realise(p, pattern, seed, nTargets, custom) {             // one random
   const c = fieldAtSites(q, sites, T.pos, pathMedium(q, T.fRho, T.fD, T.pos, sites));
   const w = T.pos.map(([x, y, z]) => fieldLog(T.fRho, q.sigrho, x, y, z));
   const sc = scoreTissue(q, d, c, T.sen, T.e, w), depths = insertedDepths(q, levelDepths(q), T.zpen);
-  return { seed, coverage: sc.coverage, below: sc.below, above: sc.above, coverage_all: sc.coverage_all, days: sc.days, n_eff: sc.n_eff,
+  return { seed, coverage: sc.coverage, below: sc.below, gentle: sc.gentle, yellow: sc.yellow, orange: sc.orange, above: sc.above,
+    coverage_all: sc.coverage_all, days: sc.days, n_eff: sc.n_eff,
     n_host: sc.n_host, n_senescent: sc.n_senescent, donor: { hpap: q.hpap, rpap: q.rpap, cells: q.cells },
     depths, lam_levels: levelKernels(q, depths).map(k => k.d.lam), pos: T.pos, sen: T.sen, c, ec50: sc.ec50, w, fRho: T.fRho };
 }
@@ -1278,7 +1308,7 @@ const QUIET = { cvpap: 0, cvret: 0, cvhpap: 0, sdpen: 0, fsen: 0, ksasp: 0, sige
 function mcReference(p, pattern, nTargets, custom) {               // the same kind of host cells, no variation at all
   return realise({ ...p, ...QUIET }, pattern, 0, 4 * Math.round(nTargets ?? p.ntarget), custom).coverage;
 }
-const RUN_KEYS = ["coverage", "above", "coverage_all", "days", "n_eff"];
+const RUN_KEYS = ["coverage", "yellow", "above", "coverage_all", "days", "n_eff"];
 function mcStats(runs, cstar, ostar) {                             // as dermsim.hetero.stats
   const n = runs.length, v = runs.map(r => r.coverage), mean = v.reduce((a, b) => a + b, 0) / n;
   const sd = n > 1 ? Math.sqrt(v.reduce((a, x) => a + (x - mean) ** 2, 0) / (n - 1)) : 0;
@@ -1289,7 +1319,9 @@ function mcStats(runs, cstar, ostar) {                             // as dermsim
   return { n, mean, sd, se: sd / Math.sqrt(n), p_hit: hits / n, se_p: Math.sqrt(pt * (1 - pt) / n),
     p_cov: okC.filter(Boolean).length / n, p_safe: okO.filter(Boolean).length / n,
     sd_noise: Math.sqrt(noise), sd_tissue: Math.sqrt(Math.max(sd * sd - noise, 0)),
-    q05: q(0.05), q50: q(0.5), q95: q(0.95), above_mean: avg("above"), all_mean: avg("coverage_all"), days_mean: avg("days") };
+    q05: q(0.05), q50: q(0.5), q95: q(0.95), above_mean: avg("above"),
+    yellow_mean: runs.reduce((a, r) => a + (r.yellow ?? r.coverage), 0) / n,
+    all_mean: avg("coverage_all"), days_mean: avg("days") };
 }
 function hetFaithful(p) {                                          // measured (claims A12, L19): from 2 λ up, and in a dermis with depth up to 4 λ
   if (p.sigrho <= 0 && p.sigd <= 0) return true;
@@ -1330,13 +1362,13 @@ function* robustFrontSteps(p, pattern, front, n, nTargets) {        // dermsim.h
 // would say (coverageOther) — sent separately, so the first does not wait for the second.
 function coverageOfView(p, pattern, custom, seed, nxy, nz, pat) {
   const cov = viewCoverage(buildField(p, pattern, custom, seed), p, nxy, nz);
-  return { fr: cov.cells, vol: cov.volume, ex: pat ? exposure(p, pat, p.a, 12, 16) : null };
+  return { fr: cov.cells, bands: cov.bands, vol: cov.volume, volBands: cov.bands_volume, ex: pat ? exposure(p, pat, p.a, 12, 16) : null };
 }
 function coverageOther(p, pattern, custom, seed, nxy, nz) {
   const m = dermisModel(p), alt = m === 2 ? 1 : m === 1 ? 2 : null;
   if (alt === null) return null;
-  const q = { ...p, dermis_model: alt };
-  return { model: alt, fr: viewCoverage(buildField(q, pattern, custom, seed), q, nxy, nz).cells };
+  const q = { ...p, dermis_model: alt }, cov = viewCoverage(buildField(q, pattern, custom, seed), q, nxy, nz);
+  return { model: alt, fr: cov.cells, bands: cov.bands };
 }
 
 // <<< physics
@@ -1360,20 +1392,21 @@ function run(m) {
   if (m.kind === "curve") {
     let i = 0;
     const step = () => { if (!live(m)) return;
-      const a = m.as[i]; postMessage({ kind: m.kind, id: m.id, i, a, fr: unitCellFractions(m.p, m.pat, a, m.nu, m.nz) });
+      const a = m.as[i], cov = unitCellCoverage(m.p, m.pat, a, m.nu, m.nz);
+      postMessage({ kind: m.kind, id: m.id, i, a, fr: cov.cells, bands: cov.bands });
       if (++i < m.as.length) setTimeout(step, 0); };
     step(); return;
   }
   if (m.kind === "optimise") {
     const modes = m.mode === "both" ? ["flat", "volume"] : [m.mode], results = {};
-    const cur = unitCellFractions(m.p, m.pattern, m.p.a, OPT_DEFAULTS.nu, OPT_DEFAULTS.nz);
+    const curCov = unitCellCoverage(m.p, m.pattern, m.p.a, OPT_DEFAULTS.nu, OPT_DEFAULTS.nz), cur = curCov.cells;
     let mi = 0, gen = optimiseSteps(m.p, m.pattern, modes[0], m.opts);
     const step = () => { if (!live(m)) return;
       const r = gen.next();
       if (!r.done) { postMessage({ kind: m.kind, id: m.id, progress: (mi + r.value.done / r.value.total) / modes.length }); setTimeout(step, 0); return; }
       results[modes[mi]] = r.value;
       if (++mi < modes.length) { gen = optimiseSteps(m.p, m.pattern, modes[mi], m.opts); setTimeout(step, 0); return; }
-      postMessage({ kind: m.kind, id: m.id, results, current: { window: cur[1], above: cur[2] } }); };
+      postMessage({ kind: m.kind, id: m.id, results, current: { window: cur[1], yellow: curCov.bands[2], above: cur[2] } }); };
     step();
   }
   if (m.kind === "mc") {
@@ -1403,9 +1436,9 @@ function ask(kind, msg, onMsg) {
     if (jobs[kind] !== id) return;
     if (kind === "volume") { onMsg(coverageOfView(msg.p, msg.pattern, msg.custom, msg.seed, msg.nxy, msg.nz, msg.pat));
       const other = coverageOther(msg.p, msg.pattern, msg.custom, msg.seed, msg.nxy, msg.nz); if (other && jobs[kind] === id) onMsg({ other }); }
-    if (kind === "curve") msg.as.forEach((a, i) => onMsg({ i, a, fr: unitCellFractions(msg.p, msg.pat, a, msg.nu, msg.nz) }));
+    if (kind === "curve") msg.as.forEach((a, i) => { const cov = unitCellCoverage(msg.p, msg.pat, a, msg.nu, msg.nz); onMsg({ i, a, fr: cov.cells, bands: cov.bands }); });
     if (kind === "optimise") { const results = {}; for (const md of (msg.mode === "both" ? ["flat", "volume"] : [msg.mode])) results[md] = optimise(msg.p, msg.pattern, md, msg.opts);
-      const cur = unitCellFractions(msg.p, msg.pattern, msg.p.a, OPT_DEFAULTS.nu, OPT_DEFAULTS.nz); onMsg({ results, current: { window: cur[1], above: cur[2] } }); }
+      const curCov = unitCellCoverage(msg.p, msg.pattern, msg.p.a, OPT_DEFAULTS.nu, OPT_DEFAULTS.nz); onMsg({ results, current: { window: curCov.cells[1], yellow: curCov.bands[2], above: curCov.cells[2] } }); }
     if (kind === "mc") onMsg({ res: monteCarlo(msg.p, msg.pattern, msg.n, msg.seed, msg.nTargets, msg.custom), ref: msg.ref === false ? null : mcReference(msg.p, msg.pattern, msg.nTargets, msg.custom) });
     if (kind === "mcfront") { const g = robustFrontSteps(msg.p, msg.pattern, msg.front, msg.n, msg.nTargets); let r; while (!(r = g.next()).done); onMsg({ res: r.value }); }
   }, 0);
@@ -1432,7 +1465,7 @@ const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), pars
 const VIR = ["#440154", "#482878", "#3e4989", "#31688e", "#26828e", "#1f9e89", "#35b779", "#6ece58", "#fde725"].map(hex);
 function mix(a, b, t) { t = Math.min(1, Math.max(0, t)); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
 function ramp(stops, t) { t = Math.min(1, Math.max(0, t)) * (stops.length - 1); const i = Math.min(stops.length - 2, Math.floor(t)); return mix(stops[i], stops[i + 1], t - i); }
-const UNDER = [hex("#F4F0EA"), hex("#BFCBD1")], IN = [hex("#A8D9DC"), hex("#2A6F75")], OVER = [hex("#E89A84"), hex("#8E3A25")];
+const UNDER = [hex("#F4F0EA"), hex("#BFCBD1")], GEN_C = [hex("#C7EBE4"), hex("#2C8278")], YEL_C = [hex("#FEF08A"), hex("#CA8A04")], ORA_C = [hex("#FED7AA"), hex("#EA580C")], RED_C = [hex("#FCA5A5"), hex("#991B1B")];
 // injection depths: Paul Tol's bright scheme, shallow → deep
 const LEVEL_COL = ["#66CCEE", "#4477AA", "#AA3377", "#CCBB44", "#228833"];
 const RESP = [hex("#F7F4EF"), hex("#9FC9C2"), hex("#1F6E74"), hex("#123C45")];
@@ -1440,10 +1473,14 @@ function colour(c, d) {
   if (S.mode === "resp") return ramp(RESP, hill(c, d.con, S.p.hill));
   if (S.mode === "log") { const lo = Math.log10(d.con / 100), hi = Math.log10(d.cfib * 10); return ramp(VIR, (Math.log10(Math.max(c, 1e-30)) - lo) / (hi - lo)); }
   if (c < d.con) return mix(UNDER[0], UNDER[1], 1 + Math.log10(Math.max(c, 1e-30) / d.con) / 2);
-  if (c <= d.cfib) return mix(IN[0], IN[1], Math.log10(c / d.con) / Math.max(1e-9, Math.log10(d.cfib / d.con)));
-  return mix(OVER[0], OVER[1], Math.log10(c / d.cfib));
+  if (c > d.cfib) return mix(RED_C[0], RED_C[1], Math.log10(c / d.cfib));
+  if (c >= d.cprefib) return mix(ORA_C[0], ORA_C[1], Math.log10(c / d.cprefib) / Math.max(1e-9, Math.log10(d.cfib / d.cprefib)));
+  if (c >= d.cpeak) return mix(YEL_C[0], YEL_C[1], Math.log10(c / d.cpeak) / Math.max(1e-9, Math.log10(d.cprefib / d.cpeak)));
+  return mix(GEN_C[0], GEN_C[1], Math.log10(c / d.con) / Math.max(1e-9, Math.log10(d.cpeak / d.con)));
 }
-const state = (c, d) => c < d.con ? 0 : c <= d.cfib ? 1 : 2;
+const state = (c, d, thr = d.con) => c < thr ? 0 : c > d.cfib ? 4 : c >= d.cprefib ? 3 : c >= d.cpeak ? 2 : 1;
+const BAND_DOT = ["#7B868D", "#2C8278", "#CA8A04", "#EA580C", "#B91C1C"];
+const BAND_BAR = ["#BFCBD1", "#499F96", "#EAB308", "#F97316", "#DC2626"];
 const ks = c => c.width / Math.max(1, c.clientWidth || c.width);    // canvas pixels per screen pixel
 const font = (c, px) => `${Math.round(px * ks(c))}px system-ui, sans-serif`;
 const mapC = $("map"), secC = $("sec"), chartC = $("chart"), optC = $("optPlot");
@@ -1480,8 +1517,10 @@ function drawMap(n) {
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) vals[j * n + i] = F.at((i + 0.5) / n * L, (j + 0.5) / n * L, p.zv);
   lastMapGrid = { n, vals };
   drawGrid(ctx, 0, 0, W, H, n, n, vals, d);
-  contour(ctx, 0, 0, n, n, vals, d.con, W / n, H / n, S.mode === "window" ? "#1B2A33" : "#ffffff", [6, 4]);
-  contour(ctx, 0, 0, n, n, vals, d.cfib, W / n, H / n, "#E8590C", []);
+  if (d.con < d.cpeak && d.con <= d.cfib) contour(ctx, 0, 0, n, n, vals, d.con, W / n, H / n, S.mode === "window" ? "#1B2A33" : "#ffffff", [6, 4]);
+  if (d.cpeak < d.cprefib && d.cpeak >= d.con) contour(ctx, 0, 0, n, n, vals, d.cpeak, W / n, H / n, "#A16207", []);
+  if (d.cprefib < d.cfib && d.cprefib >= d.con) contour(ctx, 0, 0, n, n, vals, d.cprefib, W / n, H / n, "#EA580C", []);
+  contour(ctx, 0, 0, n, n, vals, d.cfib, W / n, H / n, "#B91C1C", []);
   const k = W / L, multi = S.pattern === "custom" ? new Set(S.custom.map(s => Math.round(s[2] ?? p.z0))).size > 1 : nLevels(p) > 1;
   // sites at other depths first (faint, dashed), then those cut by the slice (solid)
   const near = s => Math.abs(s[2] - p.zv) <= p.R;
@@ -1495,13 +1534,13 @@ function drawMap(n) {
   }
   const t1 = S.mc.overlay && S.mc.res && S.mc.res.first;
   if (t1) {                                                        // tissue 1 of the Robustness run, near the slice depth
-    const dd = derived(S.mc.p), slab = Math.max(40, 0.04 * p.H), CELL = ["#7B868D", "#1F6E74", "#B8442A"];
+    const dd = derived(S.mc.p), slab = Math.max(40, 0.04 * p.H);
     t1.pos.forEach(([x, y, z], j) => {
       if (Math.abs(z - p.zv) > slab) return;
       const X = x * k, Y = y * k;
       if (t1.sen[j]) { for (const [col, lw] of [["#fff", 4], ["#3E2E22", 1.8]]) { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(X - 5, Y - 5); ctx.lineTo(X + 5, Y + 5); ctx.moveTo(X + 5, Y - 5); ctx.lineTo(X - 5, Y + 5); ctx.stroke(); } return; }
-      const st = t1.c[j] < t1.ec50[j] ? 0 : t1.c[j] > dd.cfib ? 2 : 1;
-      ctx.beginPath(); ctx.arc(X, Y, 4.8, 0, 2 * Math.PI); ctx.fillStyle = CELL[st]; ctx.fill();
+      const st = state(t1.c[j], dd, t1.ec50[j]);
+      ctx.beginPath(); ctx.arc(X, Y, 4.8, 0, 2 * Math.PI); ctx.fillStyle = BAND_DOT[st]; ctx.fill();
       ctx.lineWidth = 3; ctx.strokeStyle = "#fff"; ctx.stroke(); ctx.lineWidth = 1.2; ctx.strokeStyle = "#1B2A33"; ctx.stroke();
     });
   }
@@ -1557,10 +1596,12 @@ function drawSection(nx) {
   const nz = Math.max(30, Math.round(nx * Hc / W)), vals = new Float64Array(nx * nz);
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) vals[j * nx + i] = F.at((i + 0.5) / nx * L, y, (j + 0.5) / nz * Hd);
   drawGrid(ctx, 0, T, W, Hc, nx, nz, vals, d, S.mode === "log" ? 0.8 : 0.62);
-  contour(ctx, 0, T, nx, nz, vals, d.con, W / nx, Hc / nz, S.mode === "log" ? "#ffffff" : "#1B2A33", [6, 4]);
-  contour(ctx, 0, T, nx, nz, vals, d.cfib, W / nx, Hc / nz, "#E8590C", []);
+  if (d.con < d.cpeak && d.con <= d.cfib) contour(ctx, 0, T, nx, nz, vals, d.con, W / nx, Hc / nz, S.mode === "log" ? "#ffffff" : "#1B2A33", [6, 4]);
+  if (d.cpeak < d.cprefib && d.cpeak >= d.con) contour(ctx, 0, T, nx, nz, vals, d.cpeak, W / nx, Hc / nz, "#A16207", []);
+  if (d.cprefib < d.cfib && d.cprefib >= d.con) contour(ctx, 0, T, nx, nz, vals, d.cprefib, W / nx, Hc / nz, "#EA580C", []);
+  contour(ctx, 0, T, nx, nz, vals, d.cfib, W / nx, Hc / nz, "#B91C1C", []);
   // host fibroblasts (representative), coloured by state where they sit
-  const r = rng(23), CELL = ["#7B868D", "#1F6E74", "#B8442A"], gap = 17;
+  const r = rng(23), gap = 17;
   ctx.save(); ctx.lineWidth = 1; ctx.strokeStyle = "rgba(255,255,255,.9)";
   for (let gy = T + 8; gy < T + Hc - 4; gy += gap) for (let gx = 6; gx < W - 4; gx += gap) {
     const cx = gx + (r() - .5) * gap * .8, cy = gy + (r() - .5) * gap * .8, ang = (r() - .5) * 1.1, keep = r();
@@ -1568,7 +1609,7 @@ function drawSection(nx) {
     if (keep < 0.15) continue;
     if (F.sites.some(s => Math.abs(s[1] - y) <= p.R && Math.hypot(s[0] - x, s[2] - z) < p.R * 1.05)) continue;
     const st = state(F.at(x, y, z), d);
-    ctx.beginPath(); ctx.ellipse(cx, cy, 5.5, 2, ang, 0, 2 * Math.PI); ctx.fillStyle = CELL[st]; ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(cx, cy, 5.5, 2, ang, 0, 2 * Math.PI); ctx.fillStyle = BAND_DOT[st]; ctx.fill(); ctx.stroke();
   }
   ctx.restore();
   // implant clusters: cut by the section (solid, with cells) and nearby (faint)
@@ -1634,39 +1675,42 @@ function drawSection(nx) {
 // ---------------------------------------------------------------------------
 // Metrics, design curve, optimiser views
 // ---------------------------------------------------------------------------
-const bar = fr => `<div class="bar">${fr.map((f, i) => `<div style="width:${(100 * f).toFixed(2)}%;background:${["#BFCBD1", "#2A6F75", "#A9472F"][i]}"></div>`).join("")}</div>`;
-let volCache = null, volByVolume = null, otherCache = null, exCache = null;
+const bar = b => `<div class="bar">${b.map((f, i) => `<div style="width:${(100 * f).toFixed(2)}%;background:${BAND_BAR[i]}"></div>`).join("")}</div>`;
+let volCache = null, bandsCache = null, volByVolume = null, otherCache = null, exCache = null;
 const pct = x => (100 * x).toFixed(1) + " %";
 const days = x => !isFinite(x) ? "–" : x >= 10 ? x.toFixed(0) + " d" : x >= 1 ? x.toFixed(1) + " d" : x > 0 ? (24 * x).toFixed(0) + " h" : "0";
 function drawMetrics() {
-  const p = S.p, d = F.d, plane = fractions(lastMapGrid.vals, d), nl = nLevels(p), pat = geoPattern();
+  const p = S.p, d = F.d, planeB = bands(lastMapGrid.vals, d), plane = [planeB[0], planeB[1] + planeB[2] + planeB[3], planeB[4]], nl = nLevels(p), pat = geoPattern();
   const spc = S.pattern === "custom" ? S.custom.length / (p.L * p.L / 1e8) : sitesPerCm2(pat, p.a, nl);
   const crit = (S.pattern === "hex" || S.pattern === "square") ? criticalSpacing(p, pat) : null, reach = singleReach(p), dm = dermisModel(p);
   const hl = t => ` <a class="hl" href="#help/metrics/${t}" data-help="metrics/${t}">ⓘ</a>`;
   const depths = S.pattern === "custom" ? "custom" : levelDepths(p).map(fmt).join(" · ") + " µm";
   const rows = [
-    ["Host cells in window (whole dermis)" + hl("coverage"), volCache ? `<b>${pct(volCache[1])}</b>` : "…"],
-    ["… below threshold / above ceiling", volCache ? `${pct(volCache[0])} / ${pct(volCache[2])}` : "…"],
+    ["Host cells in yellow target (c_peak–c_pre-fib)" + hl("coverage"), bandsCache ? `<b>${pct(bandsCache[2])}</b>` : "…"],
+    ["… total active window (c_on·s_age–c_fib)", volCache ? `<b>${pct(volCache[1])}</b>` + (bandsCache ? ` (gentle ${pct(bandsCache[1])})` : "") : "…"],
+    ["… below floor / warning / red ceiling", bandsCache ? `${pct(bandsCache[0])} / ${pct(bandsCache[3])} / ${pct(bandsCache[4])}` : "…"],
     ...(dm > 0 ? [["… as a share of the dermis volume" + hl("coverage"), volByVolume ? pct(volByVolume[1]) : "…"]] : []),
     ...(dm > 0 ? [[(dm === 2 ? "… the averaged model would say" : "… the depth-resolved model says") + ` <a class="hl" href="#help/model/layers" data-help="model/layers" title="Help: a dermis with depth">ⓘ</a>`,
-      otherCache ? `${pct(otherCache.fr[1])}` + (Math.abs(otherCache.fr[1] - (volCache ? volCache[1] : 0)) >= 0.05 ? ` <span style="color:var(--terra)">(${otherCache.fr[1] > volCache[1] ? "+" : "−"}${(100 * Math.abs(otherCache.fr[1] - volCache[1])).toFixed(0)} points)</span>` : "") : "…"]] : []),
-    ["Slice in window (at " + fmt(p.zv) + " µm, by area)", pct(plane[1])],
+      otherCache ? `${pct(otherCache.fr[1])}` + (otherCache.bands ? ` (yellow ${pct(otherCache.bands[2])})` : "") + (Math.abs(otherCache.fr[1] - (volCache ? volCache[1] : 0)) >= 0.05 ? ` <span style="color:var(--terra)">(${otherCache.fr[1] > volCache[1] ? "+" : "−"}${(100 * Math.abs(otherCache.fr[1] - volCache[1])).toFixed(0)} points)</span>` : "") : "…"]] : []),
+    ["Slice in window · yellow (at " + fmt(p.zv) + " µm)", `${pct(plane[1])} · ${pct(planeB[2])}`],
     ["Injection depths" + hl("depths"), depths],
     ["Spacing seen from above", S.pattern === "custom" ? "–" : fmt(topDownSpacing(pat, p.a, nl)) + " µm"],
     ["Sites per cm²" + hl("dose"), fmt(spc)],
     ["Cells per cm²", fmt(spc * p.ncells)],
     ...(() => { const cp = clusterPacking(p); const txt = `${fmt(cp.cell_spacing_um)} µm/cell (${fmt(cp.volume_per_cell_um3)} µm³)`; return [["Cluster packing" + hl("overlap"), cp.cell_spacing_um < 10 ? `<span style="color:var(--terra)">${txt}</span>` : txt]]; })(),
-    ["Reach of one site (to aged-cell threshold)" + hl("reach"), fmt(reach) + " µm"],
-    ["Largest gap-free spacing, one plane" + hl("critical"), crit ? (isNaN(crit.a) ? "none (threshold not reached)" : fmt(crit.a) + " µm") : "lattice patterns only"],
+    ["Reach of one site (to aged-cell floor)" + hl("reach"), fmt(reach) + " µm"],
+    ["Largest gap-free spacing, one plane" + hl("critical"), crit ? (isNaN(crit.a) ? "none (floor not reached)" : fmt(crit.a) + " µm") : "lattice patterns only"],
     ["Mean response of the host cells" + hl("response"), exCache ? pct(exCache.activation) : (S.pattern === "custom" ? "lattice patterns only" : "…")],
     ["Host cells ever in the window" + hl("intime"), exCache ? pct(exCache.ever) : (S.pattern === "custom" ? "–" : "…")],
-    ["Days in the window (mean · median · longest)" + hl("intime"),
-      exCache ? `${days(exCache.days_mean)} · ${days(exCache.days_median)} · ${days(exCache.days_max)}` : (S.pattern === "custom" ? "–" : "…")]
+    ["Days in window · yellow (mean · med · max)" + hl("intime"),
+      exCache ? `${days(exCache.days_mean)} (${days(exCache.peak_days_mean)}) · ${days(exCache.days_median)} · ${days(exCache.days_max)}` : (S.pattern === "custom" ? "–" : "…")]
   ];
   const peak = (S.pattern === "hex" || S.pattern === "square")
     ? latticeAt(p, F.ks, pat, p.a, 0, 0, levelDepths(p)[0]) : Math.max(...lastMapGrid.vals);
-  if (peak < d.con) rows.unshift([`<b>Nothing reaches the threshold</b> <a class="hl" href="#help/model/dose" data-help="model/dose" title="Help: does the dose add up?">ⓘ</a>`,
-    `<b>${(d.con / Math.max(peak, 1e-300)).toFixed(0)}× short</b> at the strongest point`]);
+  if (peak < d.con) rows.unshift([`<b>Nothing reaches the aged floor</b> <a class="hl" href="#help/model/dose" data-help="model/dose" title="Help: does the dose add up?">ⓘ</a>`,
+    `<b>${(d.con / Math.max(peak, 1e-300)).toFixed(1)}× short</b> (${(d.cpeak / Math.max(peak, 1e-300)).toFixed(1)}× to yellow)`]);
+  else if (peak < d.cpeak) rows.unshift([`<b>Yellow target not reached</b> <a class="hl" href="#help/model/dose" data-help="model/dose" title="Help: does the dose add up?">ⓘ</a>`,
+    `<b>${(d.cpeak / Math.max(peak, 1e-300)).toFixed(1)}× short</b> of ${fmt(p.cpeak)} ng/mL`]);
   const at = rows.findIndex(r => r[0].startsWith("Slice in window"));
   if (dm === 1 || (dm === 0 && (p.cells ?? 1) !== 1)) {
     const lv = [...new Set(F.ks.map(kk => kk.d.lam))];
@@ -1684,15 +1728,15 @@ function drawMetrics() {
     `<span style="color:var(--terra)">indicative only</span>`]);
   if (S.pattern === "hex" || S.pattern === "square") if (!clustersApart(pat, p.a, nl, p.dz, p.R, levelDepths(p)))
     rows.unshift([`<b style="color:var(--terra)">⚠ Clusters overlap</b>` + hl("overlap"), `<span style="color:var(--terra)">centres &lt; 2R apart</span>`]);
-  $("metrics").innerHTML = (volCache ? bar(volCache) : `<div class="bar"></div>`) +
-    `<div class="note" style="margin-bottom:6px">Host cells — grey: below the aged-cell threshold · teal: in the window · orange: above the fibrotic ceiling</div>` +
+  $("metrics").innerHTML = (bandsCache ? bar(bandsCache) : `<div class="bar"></div>`) +
+    `<div class="note" style="margin-bottom:6px">Host cells — grey: &lt; aged floor · teal: gentle · gold: yellow target · orange: pre-fibrotic · red: &gt; ceiling</div>` +
     rows.map(r => `<div class="metric"><span>${r[0]}</span><span class="v">${r[1]}</span></div>`).join("") +
-    `<div class="derived">Per site ${fmt(d.Qt)} molecules/s${d.surv < 1 ? ` on day ${fmt(p.tday)} (${pct(d.surv)} of ${fmt(d.Q)} fresh)` : ""}. Decay rate k = D/λ² = ${fmt(d.k)} s⁻¹ (half-life ${fmt(d.thalf / 60)} min). Thresholds: aged cells ${fmt(p.con * p.sage)} ng/mL (${fmt(p.con * p.sage * 1000 / p.mw)} pM), ceiling ${fmt(p.cfib)} ng/mL.</div>`;
+    `<div class="derived">Per site ${fmt(d.Qt)} molecules/s${d.surv < 1 ? ` on day ${fmt(p.tday)} (${pct(d.surv)} of ${fmt(d.Q)} fresh)` : ""}. Decay rate k = D/λ² = ${fmt(d.k)} s⁻¹ (half-life ${fmt(d.thalf / 60)} min). Window: floor ${fmt(p.con * p.sage)} ng/mL (${fmt(p.con * p.sage * 1000 / p.mw)} pM), yellow ${fmt(p.cpeak)}–${fmt(p.cprefib)}, orange ${fmt(p.cprefib)}–${fmt(p.cfib)}, red &gt; ${fmt(p.cfib)} ng/mL.</div>`;
 }
 function requestVolume() {
   const pat = (S.pattern === "hex" || S.pattern === "square") ? S.pattern : null;
   ask("volume", { p: { ...S.p }, pattern: S.pattern, pat, custom: S.custom, seed: S.seed, nxy: 36, nz: 40 },
-    m => { if (m.fr) { volCache = m.fr; volByVolume = m.vol; exCache = m.ex; otherCache = null; } if (m.other) otherCache = m.other; drawMetrics(); });
+    m => { if (m.fr) { volCache = m.fr; bandsCache = m.bands || [m.fr[0], 0, m.fr[1], 0, m.fr[2]]; volByVolume = m.vol; exCache = m.ex; otherCache = null; } if (m.other) otherCache = m.other; drawMetrics(); });
 }
 const CURVE = { N: 22, nu: 12, nz: 16 };
 let curve = { as: [], res: [] };
@@ -1702,7 +1746,7 @@ function drawChart() {
   const p = { ...S.p }, pat = geoPattern(), as = Array.from({ length: CURVE.N }, (_, i) => 80 * Math.pow(3000 / 80, i / (CURVE.N - 1)));
   curve = { as, res: new Array(as.length).fill(null), p, pat };
   plotChart();
-  ask("curve", { p, pat, as, nu: CURVE.nu, nz: CURVE.nz }, m => { curve.res[m.i] = m.fr; plotChart(); });
+  ask("curve", { p, pat, as, nu: CURVE.nu, nz: CURVE.nz }, m => { curve.res[m.i] = { fr: m.fr, bands: m.bands }; plotChart(); });
 }
 function plotChart() {
   const k = ks(chartC), ctx = chartC.getContext("2d"), W = chartC.width, H = chartC.height, l = 46 * k, r = 12 * k, t = 26 * k, b = 40 * k, { as, res, p, pat } = curve;
@@ -1713,13 +1757,18 @@ function plotChart() {
   ctx.textAlign = "center";
   for (const a of [100, 200, 500, 1000, 2000]) { ctx.beginPath(); ctx.moveTo(x(a), t); ctx.lineTo(x(a), H - b); ctx.stroke(); ctx.fillText(a >= 1000 ? a / 1000 + " mm" : a + " µm", x(a), H - b + 15 * k); }
   ctx.textAlign = "left"; ctx.fillText("spacing per depth (" + (pat === "hex" ? "hexagonal" : "square") + "), log scale", l, H - 6 * k);
-  const lines = [[0, "#8FA0A8", "below"], [1, "#2A6F75", "in window"], [2, "#A9472F", "above"]];
-  for (const [kk, col] of lines) {
-    ctx.strokeStyle = col; ctx.lineWidth = (kk === 1 ? 2.5 : 1.8) * k; ctx.beginPath(); let started = false;
-    as.forEach((a, i) => { if (!res[i]) return; const X = x(a), Y = y(res[i][kk]); started ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); started = true; }); ctx.stroke();
+  const lines = [
+    [pt => pt.fr[0], "#8FA0A8", "below", 1.8],
+    [pt => pt.fr[1], "#2A6F75", "active window", 2.0],
+    [pt => pt.bands ? pt.bands[2] : pt.fr[1], "#CA8A04", "yellow target", 2.6],
+    [pt => pt.fr[2], "#DC2626", "above ceiling", 1.8]
+  ];
+  for (const [get, col, , lw] of lines) {
+    ctx.strokeStyle = col; ctx.lineWidth = lw * k; ctx.beginPath(); let started = false;
+    as.forEach((a, i) => { if (!res[i]) return; const X = x(a), Y = y(get(res[i])); started ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); started = true; }); ctx.stroke();
   }
   ctx.lineWidth = k; ctx.strokeStyle = "#1B2A33"; ctx.setLineDash([4 * k, 4 * k]); ctx.beginPath(); ctx.moveTo(x(p.a), t); ctx.lineTo(x(p.a), H - b); ctx.stroke(); ctx.setLineDash([]);
-  let lx = l; for (const [, col, name] of lines) { ctx.fillStyle = col; ctx.fillRect(lx, 7 * k, 10 * k, 10 * k); ctx.fillStyle = "#1B2A33"; ctx.fillText(name, lx + 14 * k, 16 * k); lx += ctx.measureText(name).width + 26 * k; }
+  let lx = l; for (const [, col, name] of lines) { ctx.fillStyle = col; ctx.fillRect(lx, 7 * k, 10 * k, 10 * k); ctx.fillStyle = "#1B2A33"; ctx.fillText(name, lx + 14 * k, 16 * k); lx += ctx.measureText(name).width + 20 * k; }
   const done = res.filter(Boolean).length;
   $("chartCap").textContent = (done < as.length ? `Computing… ${done}/${as.length}. ` : "") + "Share of the host cells (dermis 0–" + fmt(p.H) + " µm deep) below the aged-cell threshold, inside the window and above the fibrotic ceiling as the spacing varies, with all other values as set" + (nLevels(p) > 1 ? ` (${nLevels(p)} depths)` : "") + ". Dashed: current spacing." + (S.pattern === "random" ? " Random pattern: shown for the hexagonal lattice of the same density." : "");
 }
@@ -1728,7 +1777,7 @@ function plotChart() {
 function syncOptNote() {
   const dm = dermisModel(S.p), el = $("optLayerNote");
   el.hidden = false;
-  el.innerHTML = `Ranks designs by the share of the <b>host cells</b> in the window and admits only those with at most ${fmt(S.p.ostar)} % above the ceiling (O*, step 4). ` +
+  el.innerHTML = `Ranks designs by the share of the <b>host cells</b> in the <b>yellow target band</b> (<code>c_peak</code>–<code>c_pre-fib</code>) and admits only those with at most ${fmt(S.p.ostar)} % above the fibrotic ceiling (O*, step 4). ` +
     (dm === 2 ? `Depth-resolved dermis: every candidate is computed exactly, from one table per injection depth. `
       : dm === 1 ? `Averaged dermis: each candidate is scored with the decay length its own depths see — shallow layouts a shorter one. ` : ``) +
     `<a href="#help/metrics/optimise" data-help="metrics/optimise">How</a>`;
@@ -1741,8 +1790,8 @@ function runOptimiser() {
     if (m.progress !== undefined) { $("optProg").firstChild.style.width = (100 * m.progress).toFixed(0) + "%"; return; }
     o.running = false; $("optRun").disabled = false; $("optProg").hidden = true;
     o.res = m.results; o.current = { ...m.current, cells: sitesPerCm2(geoPattern(), o.before.p.a, nLevels(o.before.p)) * o.before.p.ncells };
-    o.list = Object.values(m.results).flatMap(r => r.front.map(s => ({ ...s, pattern: r.pattern }))).sort((x, y) => x.cells_per_cm2 - y.cells_per_cm2 || x.exact.window - y.exact.window);
-    let bi = 0; o.list.forEach((s, i) => { if (s.exact.window > o.list[bi].exact.window) bi = i; });
+    o.list = Object.values(m.results).flatMap(r => r.front.map(s => ({ ...s, pattern: r.pattern }))).sort((x, y) => x.cells_per_cm2 - y.cells_per_cm2 || (x.exact.yellow ?? x.exact.window) - (y.exact.yellow ?? y.exact.window));
+    let bi = 0; o.list.forEach((s, i) => { if ((s.exact.yellow ?? s.exact.window) > (o.list[bi].exact.yellow ?? o.list[bi].exact.window)) bi = i; });
     o.idx = o.list.length ? bi : -1; plotOpt(); drawSolution(false);
     $("mcFrontRun").disabled = !o.list.length;
     $("mcFrontInfo").innerHTML = o.list.length ? `${o.list.length} designs on the front: how often does each succeed?` : "The optimiser found no designs.";
@@ -1758,7 +1807,7 @@ function drawSolution(apply = true) {
   if (apply) applySolution(s);
   const depths = levelDepths({ ...S.p, levels: s.levels, dz: s.dz, z0: s.z0 }).map(fmt).join(" · ");
   $("optSol").innerHTML = `<div class="soln"><div class="head"><button id="optPrev" title="Previous solution (lower dose)" ${o.idx ? "" : "disabled"}>◀</button><span class="nav">${o.idx + 1} / ${o.list.length}</span><button id="optNext" title="Next solution (higher dose)" ${o.idx < o.list.length - 1 ? "" : "disabled"}>▶</button><span class="chip ${s.mode}">${s.mode}</span><span class="sp" style="flex:1"></span><button id="optApply" title="Show this design in the maps">Show</button></div>
-    <div><span class="big">${pct(s.exact.window)}</span> of the host cells in the window · ${pct(s.exact.above)} above the ceiling${s.exact.volume !== undefined && Math.abs(s.exact.volume - s.exact.window) >= 0.005 ? ` · ${pct(s.exact.volume)} of the dermis volume` : ""}</div>
+    <div><span class="big">${pct(s.exact.yellow ?? s.exact.window)}</span> in yellow target · ${pct(s.exact.window)} active window · ${pct(s.exact.above)} above ceiling${s.exact.volume !== undefined && Math.abs(s.exact.volume - s.exact.window) >= 0.005 ? ` · ${pct(s.exact.volume)} of volume` : ""}</div>
     <div class="row"><span>${fmt(s.cells_per_cm2)} cells/cm²</span><span>${fmt(sitesPerCm2(s.pattern, s.a, s.levels))} sites/cm²</span><span>${fmt(s.ncells)} cells/site</span></div>
     <div class="row"><span>spacing ${fmt(s.a)} µm${s.levels > 1 ? ` (${fmt(topDownSpacing(s.pattern, s.a, s.levels))} µm seen from above)` : ""}</span><span>depth${s.levels > 1 ? "s" : ""} ${depths} µm</span></div>
     <div style="margin-top:6px"><button id="optBack" title="Restore the values you had before searching">Back to my design</button></div></div>`;
@@ -1771,7 +1820,7 @@ let optGeom = null;
 function plotOpt() {
   const k = ks(optC), ctx = optC.getContext("2d"), W = optC.width, H = optC.height, l = 46 * k, r = 12 * k, t = 26 * k, b = 40 * k, o = S.opt;
   ctx.clearRect(0, 0, W, H); ctx.font = font(optC, 11);
-  const pts = o.res ? Object.values(o.res).flatMap(rr => rr.points.map(q => [q[0], q[1], rr.mode])) : [];
+  const pts = o.res ? Object.values(o.res).flatMap(rr => rr.points.map(q => [q[0], q[3] ?? q[1], rr.mode])) : [];
   const xs = pts.map(q => q[0]).filter(v => v > 0);
   const x0 = xs.length ? Math.log10(Math.min(...xs)) : 5, x1 = xs.length ? Math.log10(Math.max(...xs)) : 9;
   const X = v => l + (Math.log10(Math.max(v, 1e-9)) - x0) / Math.max(1e-9, x1 - x0) * (W - l - r), Y = v => t + (1 - v) * (H - t - b);
@@ -1780,17 +1829,17 @@ function plotOpt() {
   for (const v of [0, .25, .5, .75, 1]) { ctx.beginPath(); ctx.moveTo(l, Y(v)); ctx.lineTo(W - r, Y(v)); ctx.stroke(); ctx.textAlign = "right"; ctx.fillText((v * 100) + "%", l - 5 * k, Y(v) + 4 * k); }
   ctx.textAlign = "center";
   for (let e = Math.ceil(x0); e <= Math.floor(x1); e++) { const xx = X(10 ** e); ctx.beginPath(); ctx.moveTo(xx, t); ctx.lineTo(xx, H - b); ctx.stroke(); ctx.fillText("10" + String(e).replace(/\d/g, c => "⁰¹²³⁴⁵⁶⁷⁸⁹"[c]), xx, H - b + 15 * k); }
-  ctx.textAlign = "left"; ctx.fillText("cells per cm² (log scale) → dose", l, H - 6 * k);
+  ctx.textAlign = "left"; ctx.fillText("cells per cm² (log scale) → yellow-target share", l, H - 6 * k);
   const col = { flat: "#2A6F75", volume: "#A9472F" };
   if (!o.res) { ctx.fillStyle = "#8A949A"; ctx.textAlign = "center"; ctx.fillText(o.running ? "searching…" : "press Find designs", (l + W - r) / 2, (t + H - b) / 2); ctx.textAlign = "left"; return; }
   ctx.globalAlpha = .16; for (const [cx, w, md] of pts) { ctx.fillStyle = col[md]; ctx.fillRect(X(cx) - 1.5 * k, Y(w) - 1.5 * k, 3 * k, 3 * k); } ctx.globalAlpha = 1;
   for (const [md, rr] of Object.entries(o.res)) {
-    ctx.strokeStyle = col[md]; ctx.lineWidth = 2 * k; ctx.beginPath(); rr.front.forEach((s, i) => { const xx = X(s.cells_per_cm2), yy = Y(s.exact.window); i ? ctx.lineTo(xx, yy) : ctx.moveTo(xx, yy); }); ctx.stroke();
-    for (const s of rr.front) { ctx.beginPath(); ctx.arc(X(s.cells_per_cm2), Y(s.exact.window), 3.5 * k, 0, 2 * Math.PI); ctx.fillStyle = col[md]; ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = k; ctx.stroke(); }
+    ctx.strokeStyle = col[md]; ctx.lineWidth = 2 * k; ctx.beginPath(); rr.front.forEach((s, i) => { const xx = X(s.cells_per_cm2), yy = Y(s.exact.yellow ?? s.exact.window); i ? ctx.lineTo(xx, yy) : ctx.moveTo(xx, yy); }); ctx.stroke();
+    for (const s of rr.front) { ctx.beginPath(); ctx.arc(X(s.cells_per_cm2), Y(s.exact.yellow ?? s.exact.window), 3.5 * k, 0, 2 * Math.PI); ctx.fillStyle = col[md]; ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = k; ctx.stroke(); }
   }
   const dm = 6 * k;
-  if (o.current) { const xx = X(o.current.cells), yy = Y(o.current.window); ctx.fillStyle = "#1B2A33"; ctx.beginPath(); ctx.moveTo(xx, yy - dm); ctx.lineTo(xx + dm, yy); ctx.lineTo(xx, yy + dm); ctx.lineTo(xx - dm, yy); ctx.closePath(); ctx.fill(); }
-  const s = o.list[o.idx]; if (s) { ctx.beginPath(); ctx.arc(X(s.cells_per_cm2), Y(s.exact.window), 8 * k, 0, 2 * Math.PI); ctx.strokeStyle = "#1B2A33"; ctx.lineWidth = 2 * k; ctx.stroke(); }
+  if (o.current) { const xx = X(o.current.cells), yy = Y(o.current.yellow ?? o.current.window); ctx.fillStyle = "#1B2A33"; ctx.beginPath(); ctx.moveTo(xx, yy - dm); ctx.lineTo(xx + dm, yy); ctx.lineTo(xx, yy + dm); ctx.lineTo(xx - dm, yy); ctx.closePath(); ctx.fill(); }
+  const s = o.list[o.idx]; if (s) { ctx.beginPath(); ctx.arc(X(s.cells_per_cm2), Y(s.exact.yellow ?? s.exact.window), 8 * k, 0, 2 * Math.PI); ctx.strokeStyle = "#1B2A33"; ctx.lineWidth = 2 * k; ctx.stroke(); }
   let lx = l; for (const [txt, c] of [["flat", col.flat], ["volume", col.volume], ["◆ your design", "#1B2A33"]]) {
     if (!txt.startsWith("◆") && !o.res[txt]) continue;
     ctx.fillStyle = c; if (!txt.startsWith("◆")) ctx.fillRect(lx, 7 * k, 10 * k, 10 * k); ctx.fillStyle = "#1B2A33"; ctx.fillText(txt, lx + (txt.startsWith("◆") ? 0 : 14 * k), 16 * k); lx += ctx.measureText(txt).width + 26 * k; }
@@ -1882,6 +1931,7 @@ function drawMC() {
     row(`Robustness P(C ≥ ${fmt(p.cstar)} % and O ≤ ${fmt(p.ostar)} %)`, `<b>${pct(r.p_hit)}</b> ± ${pct(sep)}`) +
     row("… coverage reached · ceiling respected", `${pct(r.p_cov)} · ${pct(r.p_safe)}`) +
     row("Coverage of the host cells, mean", `${pct(r.mean)} ± ${pct(se)}`) +
+    row("… in yellow target (c_peak–c_pre-fib)", pct(r.yellow_mean ?? r.mean)) +
     row("… 5 % · median · 95 %", `${pct(r.q05)} · ${pct(r.q50)} · ${pct(r.q95)}`) +
     row("… spread between tissues · sampling noise", `${pct(r.sd_tissue)} · ${pct(r.sd_noise)}`) +
     row("… without any variation", pct(m.ref)) +
@@ -1927,19 +1977,18 @@ function drawMCcells() {
     shade(sx, sy, side, side, (u, v) => fieldLog(r.fRho, p.sigrho, u * L, v * L, p.zv));
     shade(zx, sy, zw, side, (u, v) => fieldLog(r.fRho, p.sigrho, u * L, L / 2, v * Hd));
   }
-  const CELL = ["#7B868D", "#1F6E74", "#B8442A"];
   r.pos.forEach(([x, y, z], j) => {
-    const st = r.c[j] < r.ec50[j] ? 0 : r.c[j] > d.cfib ? 2 : 1, X = sx + x * kx, Y = sy + y * kx, Xz = zx + x / L * zw, Yz = sy + z * kz;
+    const st = state(r.c[j], d, r.ec50[j]), X = sx + x * kx, Y = sy + y * kx, Xz = zx + x / L * zw, Yz = sy + z * kz;
     const e = 1.3 * k;
     if (r.sen[j]) { ctx.strokeStyle = "rgba(91,70,54,.8)"; ctx.lineWidth = 0.8 * k; for (const [a, b] of [[X, Y], [Xz, Yz]]) { ctx.beginPath(); ctx.moveTo(a - e, b - e); ctx.lineTo(a + e, b + e); ctx.moveTo(a + e, b - e); ctx.lineTo(a - e, b + e); ctx.stroke(); } return; }
-    ctx.fillStyle = CELL[st]; ctx.beginPath(); ctx.arc(X, Y, 0.9 * e, 0, 2 * Math.PI); ctx.arc(Xz, Yz, 0.9 * e, 0, 2 * Math.PI); ctx.fill();
+    ctx.fillStyle = BAND_DOT[st]; ctx.beginPath(); ctx.arc(X, Y, 0.9 * e, 0, 2 * Math.PI); ctx.arc(Xz, Yz, 0.9 * e, 0, 2 * Math.PI); ctx.fill();
   });
   ctx.strokeStyle = "#C9BFB3"; ctx.lineWidth = k; ctx.strokeRect(sx, sy, side, side); ctx.strokeRect(zx, sy, zw, side);
   ctx.setLineDash([4 * k, 3 * k]); ctx.beginPath(); ctx.moveTo(zx, sy + r.donor.hpap * kz); ctx.lineTo(zx + zw, sy + r.donor.hpap * kz); ctx.stroke(); ctx.setLineDash([]);
   ctx.font = font(mcCellsC, 10);
   const tag = (txt, x0, y0) => { const w = ctx.measureText(txt).width; ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.fillRect(x0 - 2 * k, y0 - 10 * k, w + 4 * k, 13 * k); ctx.fillStyle = "#1B2A33"; ctx.fillText(txt, x0, y0); };
   tag("from above", sx + 4 * k, sy + side - 5 * k); tag(`in depth, 0–${fmt(Hd)} µm`, zx + 4 * k, sy + side - 5 * k);
-  $("mcLegend").innerHTML = `<span>tissue 1 of ${m.res.n}:</span><span><span class="dot" style="background:#7B868D"></span>below</span><span><span class="dot" style="background:#1F6E74"></span>in window</span><span><span class="dot" style="background:#B8442A"></span>above</span><span>× senescent (${r.n_senescent})</span>` +
+  $("mcLegend").innerHTML = `<span>tissue 1 of ${m.res.n}:</span><span><span class="dot" style="background:${BAND_DOT[0]}"></span>below</span><span><span class="dot" style="background:${BAND_DOT[1]}"></span>gentle</span><span><span class="dot" style="background:${BAND_DOT[2]}"></span>yellow</span><span><span class="dot" style="background:${BAND_DOT[3]}"></span>orange</span><span><span class="dot" style="background:${BAND_DOT[4]}"></span>red</span><span>× senescent (${r.n_senescent})</span>` +
     `<span>donor: ${r.donor.cells.toFixed(2)}× cells, λ ${r.lam_levels.map(fmt).join(" · ")} µm</span>` + (p.sigrho > 0 ? `<span>shading: local cell density</span>` : "");
 }
 
@@ -2676,13 +2725,15 @@ function fillBody(hover) {
     ["Cells, reticular dermis", `${fmt(a.raw.cells_ret)} / mm²`, kd(pv.cells_ret), `${esc(pv.cells_ret.text)} (${cite(pv.cells_ret.source)})`, null],
     ["Senescent share of cells", `${fmt(100 * v.fsen)} %`, kd(pv.p21),
       `p21-positive dermal cells, ${fmt(a.raw.p21)}× those of the youngest donors, scaled to ${fmt(100 * DP.presets.senescent.oldest)} % in the oldest; ${esc(pv.p21.text)} (${cite(pv.p21.source)})`, "fsen"],
+    ...(a.raw && a.raw.tbr2 !== undefined ? [["Aged receptor factor s_age", `${v.sage.toFixed(2)}×`, kd(pv.tbr2),
+      `1 / TβRII binding (${fmt(100 * (1 - a.raw.tbr2))} % loss vs young skin); ${esc(pv.tbr2.text)} (${cite(pv.tbr2.source)}); aged activation floor = c_on × ${v.sage.toFixed(2)}`, "sage"]] : []),
     ...Object.entries(a.shown).map(([k, x]) => [x.title, `${fmt(x.value)} ${esc(x.unit)}`, kd(x), `${esc(x.text)} (${cite(x.source)}); shown only: no value of the model takes it`, null])
   ];
   $("bodyData").innerHTML = (preview ? `<div class="note bp-state bp-prev"><b>Preview</b> of the area under the pointer. Nothing is changed until you click it.</div>`
     : `<div class="note bp-state"><b>The selected skin.</b> Point at a dashed area to preview another, click to select it.</div>`) +
     `<table>${rows.map(r => `<tr><td>${r[0]}</td><td class="v">${r[1]}${yours(r[4])}${sp[r[4]] ? `<br><span class="rng" title="mean ± 1 SD between persons">${fmt(sp[r[4]].lo)}–${fmt(sp[r[4]].hi)}</span>` : ""}</td><td>${r[2]}</td><td class="d">${r[3]}${sp[r[4]] ? `. Between persons, mean ± 1 SD: ${fmt(sp[r[4]].lo)}–${fmt(sp[r[4]].hi)} µm; ${esc(sp[r[4]].text)}${sp[r[4]].source ? ` (${cite(sp[r[4]].source)})` : ""}` : ""}</td></tr>`).join("")}</table>
     ${st.region === "face" ? `<div class="note"><b>The face.</b> Dermis by sex from ultrasound (${cite(st.source || DP.sites.source)}); other ultrasound series find the facial dermis about half as thick (${cite("meng2022facial")}, ${cite("jeong2023facial")}), so read the level with care, the order of the areas less so. The papillary dermis, the cells and the senescent share are those of the age: no source gives them by facial area. Sun damage, fat, muscle and vessels are not in the model. <a href="#help/start/face" data-help="start/face">More</a></div>` : ""}
-    <div class="note"><b>From these the model takes</b> ${fmt(v.rpap)}× as many cells in the papillary as in the reticular dermis${yours("rpap")}, a cellularity of ${v.cells.toFixed(2)}× that of the oldest group${yours("cells")}, and the spread between donors (${fmt(100 * v.cvpap)} %, ${fmt(100 * v.cvret)} % and ${fmt(100 * v.cvhpap)} % of the papillary cells, the reticular cells and the papillary thickness).
+    <div class="note"><b>From these the model takes</b> ${fmt(v.rpap)}× as many cells in the papillary as in the reticular dermis${yours("rpap")}, a cellularity of ${v.cells.toFixed(2)}× that of the oldest group${yours("cells")}, aged-cell threshold factor ${v.sage !== undefined ? v.sage.toFixed(2) + "×" : ""}${yours("sage")}, and the spread between donors (${fmt(100 * v.cvpap)} %, ${fmt(100 * v.cvret)} % and ${fmt(100 * v.cvhpap)} % of the papillary cells, the reticular cells and the papillary thickness).
     <span class="kd kd-measured">measured</span> a group mean of donors · <span class="kd kd-interpolated">interpolated</span> on the straight line between two group means · <span class="kd kd-held">held</span> beyond the last mean, not extrapolated · <span class="kd kd-regression">regression</span> from a published fit on age · <span class="kd kd-analogue">analogue</span> from a related site. The dashed areas on the figure are the body sites, and a click on the head zooms in to the face: hover for a preview, click to select. Size, build and skin tone of the figure are illustration only. <a href="#help/start/body" data-help="start/body">More</a></div>`;
 }
 function drawBody() {
@@ -2915,16 +2966,18 @@ function syncControls() {
 }
 function drawLegend() {
   const p = S.p, nl = nLevels(p);
-  const winLegend = `<span><span class="sw" style="background:#BFCBD1"></span>below aged-cell threshold (&lt; ${fmt(p.con * p.sage)} ng/mL)</span>
-      <span><span class="sw" style="background:#2A6F75"></span>in the window</span>
-      <span><span class="sw" style="background:#A9472F"></span>above fibrotic ceiling (&gt; ${fmt(p.cfib)} ng/mL)</span>`;
+  const winLegend = `<span><span class="sw" style="background:${BAND_BAR[0]}"></span>below floor (&lt; ${fmt(p.con * p.sage)})</span>
+      <span><span class="sw" style="background:${BAND_BAR[1]}"></span>gentle (${fmt(p.con * p.sage)}–${fmt(p.cpeak)})</span>
+      <span><span class="sw" style="background:${BAND_BAR[2]}"></span>yellow target (${fmt(p.cpeak)}–${fmt(p.cprefib)})</span>
+      <span><span class="sw" style="background:${BAND_BAR[3]}"></span>orange pre-fibrotic (${fmt(p.cprefib)}–${fmt(p.cfib)})</span>
+      <span><span class="sw" style="background:${BAND_BAR[4]}"></span>red ceiling (&gt; ${fmt(p.cfib)} ng/mL)</span>`;
   const g = VIR.map((c, i) => `rgb(${c}) ${i / (VIR.length - 1) * 100}%`).join(",");
-  const logLegend = `<span>${fmt(p.con * p.sage / 100)} ng/mL</span><span class="sw" style="width:160px;background:linear-gradient(90deg,${g})"></span><span>${fmt(p.cfib * 10)} ng/mL</span><span>· dashed: aged-cell threshold · orange: ceiling</span>`;
+  const logLegend = `<span>${fmt(p.con * p.sage / 100)} ng/mL</span><span class="sw" style="width:160px;background:linear-gradient(90deg,${g})"></span><span>${fmt(p.cfib * 10)} ng/mL</span><span>· dashed: aged floor · gold: peak · orange: warning · red: ceiling</span>`;
   const rg = RESP.map((c, i) => `rgb(${c}) ${i / (RESP.length - 1) * 100}%`).join(",");
-  const respLegend = `<span>response 0</span><span class="sw" style="width:160px;background:linear-gradient(90deg,${rg})"></span><span>1</span><span>· half at the aged-cell threshold, Hill n = ${fmt(p.hill)} · dashed: threshold · orange: ceiling</span>`;
+  const respLegend = `<span>response 0</span><span class="sw" style="width:160px;background:linear-gradient(90deg,${rg})"></span><span>1</span><span>· half at the aged floor, Hill n = ${fmt(p.hill)} · gold: peak · orange: warning · red: ceiling</span>`;
   const depthLegend = nl > 1 && S.pattern !== "custom" ? `<span>depths:</span>` + levelDepths(p).map((z, i) => `<span><span class="dot" style="background:${LEVEL_COL[i % LEVEL_COL.length]}"></span>${fmt(z)} µm</span>`).join("") : "";
   $("legend").innerHTML = (S.mode === "window" ? winLegend : S.mode === "resp" ? respLegend : logLegend) + depthLegend;
-  $("secLegend").innerHTML = `<span>host cells:</span><span><span class="dot" style="background:#7B868D"></span>not reached</span><span><span class="dot" style="background:#1F6E74"></span>activated (in window)</span><span><span class="dot" style="background:#B8442A"></span>above ceiling</span>`;
+  $("secLegend").innerHTML = `<span>host cells:</span><span><span class="dot" style="background:${BAND_DOT[0]}"></span>not reached</span><span><span class="dot" style="background:${BAND_DOT[1]}"></span>gentle</span><span><span class="dot" style="background:${BAND_DOT[2]}"></span>yellow</span><span><span class="dot" style="background:${BAND_DOT[3]}"></span>orange</span><span><span class="dot" style="background:${BAND_DOT[4]}"></span>red</span>`;
   $("mapCap").textContent = `En-face map at ${fmt(p.zv)} µm below the dermal–epidermal junction, ${fmt(p.L / 1000)} × ${fmt(p.L / 1000)} mm` +
     (F.d.surv < 1 ? `, on day ${fmt(p.tday)} after implantation (source at ${pct(F.d.surv)})` : "") +
     `. Circles: implant sites (cluster radius ${fmt(p.R)} µm); solid where the slice cuts them, dashed at other depths. Dashed line: cross-section.` +
@@ -3243,9 +3296,9 @@ const HELP = [
     ["what", "What this shows", () => `<p>The viewer asks how densely rejuvenated fibroblasts must be implanted into aged dermis so that the signals they secrete reach the surrounding aged cells <b>inside a window</b>: above the concentration that activates aged cells, below the one that risks fibrotic activation.</p>
       <p>The large map is a horizontal slice through the dermis at the slice depth; the strip below it is a schematic cross-section through the skin. The panels on the right report how much of the dermis lies below, inside and above the window, search for the best layouts (<b>Optimise</b>), and show how coverage changes with the spacing of the sites.</p>
       <p>It builds on the group's implantation of mechanically reprogrammed fibroblasts into aged skin models (${cite("roy2024implanting")}). See <a href="#help/limits/list" data-help="limits/list">Limitations</a>.</p>`],
-    ["read", "Reading the maps", () => `<p><b>Window</b> colours: grey below the aged-cell threshold, teal inside the window (darker = closer to the ceiling), orange above the fibrotic ceiling. <b>Concentration</b> colours the signal on a log scale (dark blue low, yellow high). <b>Response</b> colours the graded response of the host cells, half-maximal at the threshold (<a href="#help/model/response" data-help="model/response">more</a>). In every mode the dashed line is the aged-cell threshold and the orange line the fibrotic ceiling.</p>
+    ["read", "Reading the maps", () => `<p><b>Window</b> colours show the five layered bands: grey below the aged-cell floor (<code>c_on × s_age</code>), soft teal in gentle activation (<code>c_on × s_age</code> to <code>c_peak</code>), gold-yellow in the optimal rejuvenation target (<code>c_peak</code> to <code>c_pre-fib</code>), orange in the pre-fibrotic warning zone (<code>c_pre-fib</code> to <code>c_fib</code>), and red above the fibrotic ceiling (<code>c_fib</code>). <b>Concentration</b> colours the signal on a log scale (dark blue low, yellow high). <b>Response</b> colours the graded response of the host cells, half-maximal at the aged-cell floor (<a href="#help/model/response" data-help="model/response">more</a>). Contours mark the aged floor (dashed), <code>c_peak</code> (gold), <code>c_pre-fib</code> (orange) and <code>c_fib</code> (red).</p>
       <p>On the map, circles are implant sites drawn with the cluster radius: solid where the slice cuts them, dashed for sites at other depths. With several injection depths the centre dot gives the depth (legend under the map). The dashed horizontal line marks the cross-section.</p>`],
-    ["cross", "The cross-section", () => `<p>The strip below the map is a vertical cut through the skin along the dashed line. Between the dermal–epidermal junction (top line) and the dermis thickness the signal is shown as on the map, slightly transparent, with the threshold lines. On top of it, representative <b>host fibroblasts</b> (about every ${n("gap")} µm, not to density) are coloured by the signal where they sit: grey not reached, teal activated, orange above the ceiling. Implant clusters cut by the section are drawn with their cells; nearby ones as dashed outlines. Depth marks on the right give the injection depths.</p>
+    ["cross", "The cross-section", () => `<p>The strip below the map is a vertical cut through the skin along the dashed line. Between the dermal–epidermal junction (top line) and the dermis thickness the signal is shown as on the map, slightly transparent, with the threshold lines. On top of it, representative <b>host fibroblasts</b> (about every ${n("gap")} µm, not to density) are coloured by the band where they sit: grey not reached, teal gentle activation, gold-yellow target, orange pre-fibrotic warning, red above ceiling. Implant clusters cut by the section are drawn with their cells; nearby ones as dashed outlines. Depth marks on the right give the injection depths.</p>
       <p>The papillary / reticular boundary is the modelled one (at the papillary thickness of step 1), and the curve on the right shows how the decay length changes with depth — see <a href="#help/model/layers" data-help="model/layers">A dermis with depth</a>. The epidermis, the hypodermis and the fibres are drawn schematically: the model covers the dermis only, with no flux through the junction. With the uniform dermis switched on the boundary goes back to a schematic one.</p>`],
     ["edit", "Editing implant sites", () => `<p>Press <b>Edit sites</b>, then click the map to add a site <b>at the slice depth</b>, drag a site to move it, and shift-click a site to remove it. Editing turns the pattern into <i>custom</i>: from then on only the sites in view count, and each keeps its own depth (move the slice depth to place sites at other depths). Choose a lattice again under <i>Pattern</i> to go back.</p>`],
     ["presets", "The basic model: age, sex, body site", () => `<p>Step 1, <b>Whose skin</b>, starts with the <b>basic model</b>: a few choices that set the <b>advanced</b> tissue values below them from measurements.</p>
@@ -3302,8 +3355,8 @@ const HELP = [
     ["depths", "Several injection depths", () => `<p>With <b>Injection depths</b> above 1, the sites form a stack of lattices: each depth has the same spacing a, the middle depth is the <i>injection depth</i>, and neighbouring depths are <i>Spacing between depths</i> apart. Each depth is shifted sideways against the one above (hexagonal: by a triangle centre, repeating every three depths; square: by half a diagonal, every two). Seen from above the sites then lie closer together — a/√3 for hexagonal, a/√2 for square — while in three dimensions they keep their distance, so the stack fills the volume of the dermis instead of a single plane.</p>
       <p>All depths are kept inside the dermis. Sites per cm² count all depths. On the map the centre dot of each site gives its depth; the cross-section shows the depths on the right.</p>`],
     ["signal", "Which signal", () => `<p><b>Working signal: ${esc(SIGNAL.name)}</b> (${esc(SIGNAL.status)}). ${renderNote(SIGNAL.note)}</p>
-      <p>The three TGF-β isoforms act through the same receptors; adult skin expresses β1, β2 and β3 transcripts at about 1:5:3 (${cite("quan2002uv")}). In fibroblasts, TGF-β1 activated signalling more potently than TGF-β3, which was rather inhibitory in scar-derived fibroblasts (${cite("urban2023isoforms")}). TGF-β1 may mediate fibrosis in adult wounds, TGF-β3 reduced scarring (${cite("lichtman2016isoforms")}); TGF-β3 (avotermin) improved scars in a phase II trial (${cite("mccollum2011avotermin")}), while a phase III trial (NCT00742443, completed 2011) has posted no results.</p>
-      <p>For the model the isoforms differ only in their thresholds and secretion rates, which are placeholders for all of them; diffusion and decay are treated alike. Several signals at once (for example an activating and a fibrotic one) are planned for milestone M5.</p>`],
+      <p>The three mammalian TGF-β isoforms (β1, β2, β3) act through shared TβRI/II receptor complexes (${cite("shi2011latent")}) with comparable affinity for the presenting co-receptor betaglycan (${cite("lopezcasillas1993betaglycan")}, ${cite("murata1997tgfb3")}). Sun-protected adult skin expresses β1:β2:β3 transcripts at 1:5:3 (${cite("quan2002uv")}) and dermis at 1:0.6:0.4, where each isoform individually accounts for ~20–30 % of basal procollagen I / CTGF maintenance and combined pan-TGF-β neutralisation cuts procollagen I by ~80 % (${cite("quan2010aged")}).</p>
+      <p>While isoform differences exist in wound scarring (${cite("lichtman2016isoforms")}, ${cite("urban2023isoforms")}, ${cite("mccollum2011avotermin")}), pooling the active signal raises the baseline from 8 to ${n("sec.def", "pg/10⁶ cells/day")} (3×); diffusion and receptor-mediated decay are treated identically across mature 25 kDa dimers.</p>`],
     ["lambda", "Decay length λ", () => `<p>λ is how far the signal carries; it sets how far apart sites can be. It is the viewer's parameter because the measured ranges and the chemistry disagree:</p>
       <ul><li>Diffusion in dermis (${n("D.def", "µm²/s")}, ${cite("romgens2015diffusion")}) with clearance from tissue at a half-life of 22 h (${cite("sprugel1987kinetics")}) would give λ ≈ 1.6 mm (our calculation).</li>
       <li>Measured in dense tissue, cytokines act over 80–120 µm, because consuming cells take them up; the range scales with the density of consuming cells (${cite("oyleryaniv2017niches")}).</li>
@@ -3311,8 +3364,11 @@ const HELP = [
       <li>Small molecules in dermis decay over 210–920 µm, removed by capillaries (${cite("kretsos2008dermis")}).</li>
       <li>Radiation bystander effects in 3D human tissue reached 1 mm (${cite("belyakov2005skin")}), through signals not yet identified.</li></ul>
       <p>The default, ${n("lam.def", "µm")}, is the upper end of the cytokine measurement: an <span class="badge b-ana">analogue</span> until λ is measured for the rejuvenated cells' signals. Above the chemical-only ceiling <code>√(D / k_chem)</code> (from D and the chemical half-life) cellular uptake drops to zero and the depth profile's cell-density contrast disappears; the Coverage panel and step 2 warn when λ crosses that ceiling.</p>`],
-    ["window", "The therapeutic window", () => `<p>Aged host cells are counted as activated above <code>c_on × s_age</code> and at risk of fibrotic activation above <code>c_fib</code>. The upper side is not hypothetical: the group notes that matrix deposition by implanted cells could also indicate fibrotic activation (${cite("roy2024implanting")}).</p>
-      <p><b>Where the values come from.</b> No activation threshold or fibrotic ceiling has been measured in <i>dermal</i> fibroblasts, so both are <span class="badge b-ana">analogues</span> from related cells. The threshold, ${n("con.def", "ng/mL")}, is the dose that induced SMAD2 phosphorylation and α-SMA protein in primary human knee fibroblasts (${cite("dilger2025concentration")}). The ceiling, ${n("cfib.def", "ng/mL")}, is the lower of the two doses that raised α-SMA in nasal-polyp fibroblasts (${cite("serpero2006polyp")}); collagen deposition itself showed no upper limit up to 40 ng/mL (${cite("dilger2025concentration")}), so the ceiling here is the switch to myofibroblasts, not a loss of effect. The 10 ng/mL often used in experiments is a stimulation dose, not a threshold (${cite("liao2026chromatin")}). Windows with a lower and an upper side are documented for other signals too: CCN2 stimulates collagen gene expression below 50 ng/mL and inhibits it above (${cite("nakerakanti2011ccn2")}).</p>`],
+    ["window", "The therapeutic window", () => `<p>Instead of a single on/off box, the therapeutic window is resolved into four concentration thresholds with progressive danger levels, anchored to young dermal fibroblasts and scaled by age for the lowest floor:</p>
+      <ul><li><b>Activation floor (<code>c_on × s_age</code>, gentle teal):</b> ${n("con.def", "ng/mL")} in young dermal fibroblasts — the lowest concentration inducing procollagen synthesis and DNA replication (${cite("murata1997tgfb3")}, ${cite("reed1994aged")}) and endothelial sprouting (${cite("pepper1993angiogenesis")}). Scaled by the age-interpolated receptor sensitivity factor <code>s_age</code> (from ${cite("fisher2016size")}: 1× up to 26 y, ${n("sage.def")}× at age 80, 10× from 83+ y due to up to 90 % loss of surface TβRII binding), giving ${n("agedFloor", "ng/mL")} at the 80 y default.</li>
+      <li><b>Peak rejuvenation target (<code>c_peak</code>–<code>c_pre-fib</code>, yellow):</b> ${n("cpeak.def", "ng/mL")} to ${n("cprefib.def", "ng/mL")}. Maximal procollagen α1(I) mRNA induction peaks at 1–5 ng/mL (${cite("murata1997tgfb3")}), alongside SMAD2 phosphorylation and baseline α-SMA translation without full transcriptional myofibroblast lock-in (${cite("dilger2025concentration")}, ${cite("serpero2006polyp")}). The optimiser maximises host cells inside this yellow band.</li>
+      <li><b>Pre-fibrotic warning (<code>c_pre-fib</code>–<code>c_fib</code>, orange):</b> ${n("cprefib.def", "ng/mL")} to ${n("cfib.def", "ng/mL")}. Starting at 5 ng/mL, fibroblasts show robust ACTA2 mRNA transcription replicating the 10 ng/mL profibrotic profile (${cite("dilger2025concentration")}) and endothelial capillary invasion is inhibited (${cite("pepper1993angiogenesis")}); co-signals like FGF2 can buffer this transition (${cite("dolivo2017fgf2")}).</li>
+      <li><b>Fibrotic ceiling (<code>c_fib</code>, red):</b> above ${n("cfib.def", "ng/mL")}, conversion to contractile myofibroblasts and matrix scarring are expected (${cite("serpero2006polyp")}, ${cite("reed1994aged")}, ${cite("arora1999compliance")}; ${cite("roy2024implanting")} notes matrix contraction risk). Collagen deposition itself has no upper saturation up to 40 ng/mL (${cite("dilger2025concentration")}); CCN2 shows a similar biphasic upper ceiling (${cite("nakerakanti2011ccn2")}).</li></ul>`],
     ["boundary", "Boundaries", () => `<p>The dermis has a layer on each side, and the model solves both rather than guessing an edge. Above the junction lies the viable epidermis: proteins cross the junction's basement membrane, which filters them by charge (${cite("kazama1988charge")}), and spread between the keratinocytes up to the tight junctions under the stratum corneum, which stop them (${cite("yoshida2013sg2")}). Below lies the fat: no barrier is described between it and the dermis (${cite("li2011fascial")}), and it clears injected proteins more slowly than the dermis does (${cite("milewski2015dermis")}). See <a href="#help/model/top" data-help="model/top">Above the dermis</a> and <a href="#help/model/deep" data-help="model/deep">Below the dermis</a>.</p>`],
     ["top", "Above the dermis", () => `<p>Above the dermis lies the viable epidermis. The junction between them is no wall: macromolecules pass its basement membrane, positively charged ones more easily, held back by its heparan sulfate (${cite("kazama1988charge")}), and plasma albumin is found inside normal epidermis (${cite("rabilloud1988albumin")}). In the epidermis they spread between the cells up to the tight junctions of the second granular layer, which stop proteins (${cite("yoshida2013sg2")}). For the signal the epidermis is therefore a thin layer closed at its top, and the model solves it as one:</p>
       <ul><li><b>Its thickness</b> is the epidermis of the tissue less its <b>Stratum corneum</b>, both in step 1.</li>
@@ -3323,16 +3379,16 @@ const HELP = [
       <ul><li><b>Open</b> (the default): the fat continues the dermis, with the dermis's D at its deep side and its own clearance, <b>Clearance in the fat</b> times the dermis's. The default is the middle of 1/20 to 1/2 on a log scale; 1 is the dermis simply continued, the open side before 2026-11-19.</li>
       <li><b>Closed</b>: nothing passes into the fat (no flux at H), a solid line in the cross-section. It is the bound for a fat the signal cannot enter: diffusion in fat was never measured.</li></ul>
       <p>The absorbing deep side of earlier versions is gone, since nothing supports it; a link or a file that asks for it gets the open side. The depth-resolved model solves the fat exactly, as a half-space below H for every ring-shaped pattern; the uniform and the averaged model give each site mirror images weighted by how the fat reflects the slowest pattern. It matters only for sites within a few decay lengths of H.</p>`],
-    ["dose", "Does the dose add up?", () => `<p>No — and that is the most useful thing this model currently says.</p>
-      <p>Every value in the chain is now taken from a source. Fibroblasts release TGF-β almost entirely as a <b>latent</b> complex: active TGF-β1 is ≤ 2 % of the total at baseline in primary human dermal fibroblasts, 11 % once the cells contract and 36 % in dermal myofibroblasts (${cite("klingberg2014prestress")}). Total secretion by unstimulated fibroblasts is about 0.4 ng per 10⁶ cells per day (${cite("kelley1993autoinduction")}, ${cite("ghahary1998igf1")}). So an implanted cell releases roughly <b>8 pg of active signal per 10⁶ cells per day</b>.</p>
-      <p>Put ${n("ncells.def")} cells on a site and the concentration peaks at about <b>${n("gapPeak", "ng/mL")}</b> at the centre of the cluster, against the <b>1 ng/mL</b> that induced SMAD2 phosphorylation and α-SMA in fibroblasts (${cite("dilger2025concentration")}). That is <b>${n("gapCentre")}× short at the centre</b> and <b>${n("gapWorst")}× short at the least-covered point</b> of the default lattice.</p>
+    ["dose", "Does the dose add up?", () => `<p>Still no for the 80 y target — though pooling all three TGF-β isoforms narrows the gap substantially.</p>
+      <p>Fibroblasts release TGF-β almost entirely as a <b>latent</b> complex: active TGF-β1 is ≤ 2 % of the total at baseline in primary human dermal fibroblasts, 11 % once the cells contract and 36 % in dermal myofibroblasts (${cite("klingberg2014prestress")}). Total secretion by unstimulated fibroblasts is about 0.4 ng per 10⁶ cells per day (${cite("kelley1993autoinduction")}, ${cite("ghahary1998igf1")}), giving 8 pg/10⁶ cells/day for a single isoform. Scaling 3× across the three co-expressed dermal isoforms (1:5:3 skin transcript ratio in ${cite("quan2002uv")}; ~20–30 % procollagen share each in ${cite("quan2010aged")}) gives <b>${n("sec.def")} pg of pooled active TGF-β per 10⁶ cells per day</b>.</p>
+      <p>Put ${n("ncells.def")} cells on a site and the concentration peaks at about <b>${n("gapPeak", "ng/mL")}</b> at the centre of the cluster — exceeding the young activation floor (${n("con.def", "ng/mL")}), yet still <b>${n("gapFloorCentre")}× short</b> of the aged-cell floor (${n("agedFloor", "ng/mL")} at age 80 via <code>s_age</code> = ${n("sage.def")}×, ${cite("fisher2016size")}; <b>${n("gapFloorWorst")}× short</b> at the least-covered lattice point) and <b>${n("gapPeakCentre")}× short</b> of the ${n("cpeak.def", "ng/mL")} optimal rejuvenation band (<b>${n("gapPeakWorst")}× short</b> at the worst point).</p>
       <h4>What would close it</h4>
-      <ul><li><b>Contractile implanted cells</b> — 11 % active instead of 2 %: <b>5.5×</b> (${cite("klingberg2014prestress")}). The group's cells are mechanically reprogrammed, so this is not far-fetched.</li>
+      <ul><li><b>Contractile implanted cells</b> — 11 % active instead of 2 %: <b>5.5×</b> (${cite("klingberg2014prestress")}) raises cluster peaks past 1.1 ng/mL into the yellow band locally.</li>
       <li><b>Auto-induced secretion</b> — TGF-β induces its own production, 90 instead of 15 pg per 10⁶ cells per hour: <b>6×</b> (${cite("kelley1993autoinduction")}).</li>
       <li><b>More cells per site</b> — up to <b>25×</b> at the top of the slider.</li></ul>
-      <p>One of these is not enough; two together are. But <b>dose alone cannot do it</b>: ask <i>Optimise</i> and it reaches most of the dermis only at several billion cells per cm², against 2 mL of 10–20 million cells per mL per session in clinical fibroblast therapy (${cite("munavalli2013azficel")}).</p>
+      <p>Because the aged receptor factor already scales up the lower floor (1× → 10× with age), two mechanisms together bring broad multi-ng/mL coverage within reach while requiring the upper pre-fibrotic (5 ng/mL) and fibrotic (10 ng/mL) guardrails. By contrast, high-density cell dose alone stays limited by clinical injection volumes (${cite("munavalli2013azficel")}).</p>
       <h4>So what should be measured</h4>
-      <p>The gap has to be closed by <b>what the rejuvenated cells actually secrete</b> and by <b>where the threshold for the response you care about really lies</b> — the 1 ng/mL above is for α-SMA and pSMAD2 in knee fibroblasts, a pro-fibrotic readout, not for gentle rejuvenation of aged dermal cells. Both are measurable, and the model says they decide the answer. Move the <i>Active secretion per cell</i> and <i>Activation threshold</i> sliders to see how little it takes.</p>
+      <p>What remains most uncertain is <b>the pooled active TGF-β isoform secretion by rejuvenated cells</b> and <b>how much of the 90 % TβRII binding loss seen in unconstrained old dermis holds in vivo</b>. Move the sliders for <i>Active secretion</i>, <i>Activation threshold</i> and <i>s_age</i> (or pick a younger age in Step 1) to explore both regimes.</p>
       <p>It is also possible that the signal is not soluble TGF-β at all — extracellular vesicles, direct contact or a mechanical relay would each change the picture, and none of them is in this model.</p>`],
     ["layers", "A dermis with depth", () => `<p>The dermis is not the same at every depth, and two measured depth dependences change how far the signal carries. <b>Dermis model</b>, under <i>more</i> in step 1, chooses how they enter: <b>depth-resolved</b> (the default), <b>averaged per level</b> or <b>uniform</b>.</p>
       <p><b>Diffusion is slowest right under the epidermis.</b> Dermal diffusivities of 1–20 µm²/s were measured for dextrans, the lowest (0.7–3 µm²/s) at the dermal–epidermal junction (${cite("wei2018microneedle")}), while papillary and reticular dermis differ only marginally deeper down (${cite("romgens2015diffusion")}). So D rises from its junction value to the bulk value over the <i>depth of the slow zone</i>. How thick that zone is was not found, so that depth is a <span class="badge b-ph">placeholder</span>.</p>
@@ -3392,9 +3448,9 @@ const HELP = [
     ["coverage", "Coverage", () => `<p><b>Host cells in window</b> is the coverage C of the project: the share of the host cells of the whole dermis (0 to the dermis thickness, across the view) that sit inside the window; the bar shows below / inside / above. It is counted on a 36 × 36 grid at 40 depths in the background, and each depth counts with the cells it stands for. With a dermis that has depth the papillary dermis is ${n("papthick")} % of the thickness and holds ${n("papshare")} % of the cells, so a quarter of the depths lie in it.</p>
       <p><b>As a share of the dermis volume</b> is the same count with each depth weighted by its thickness instead: how much tissue, not how many cells. In the uniform dermis the cells are spread evenly and the two are the same number. Up to version 0.9 this panel showed the volume share.</p>
       <p><b>The averaged model would say</b> (or <b>the depth-resolved model says</b>) is the coverage from the other way of computing the same dermis; a difference of five points or more is marked. See <a href="#help/model/layers" data-help="model/layers">A dermis with depth</a>. <b>Slice in window</b> is the share of the en-face map's area.</p>`],
-    ["optimise", "Optimising the design", () => `<p><b>Find designs</b> searches the layouts that put the most <b>host cells</b> inside the window, keeping your tissue and signal values (D, λ, secretion, thresholds, cluster radius, dermis thickness) and the pattern (hexagonal or square). <b>Flat</b> varies the spacing, the depth and the cells per site; <b>Volume</b> also the number of depths (2–5) and the spacing between them; <b>Both</b> runs the two.</p>
-      <p><b>Only designs that respect the ceiling are admitted:</b> at most O* of the host cells above the fibrotic ceiling (the <i>overexposure limit</i> of the Robustness panel, ${n("ostar")} % now). The project's ideal density is the smallest dose with C ≥ C* <i>and</i> O ≤ O*, so a design that covers more by overexposing more is not a solution.</p>
-      <p>The plot shows every design evaluated (faint dots, admitted or not): share of the host cells in the window against the dose in cells per cm². The line through the larger dots is the <b>front</b>: for each dose the best coverage among the admitted designs. The diamond is your design. Use ◀ ▶ (or click a point) to <b>cycle through the solutions</b> along the front, from low to high dose; each is shown in the maps at once. <b>Back to my design</b> restores what you had.</p>
+    ["optimise", "Optimising the design", () => `<p><b>Find designs</b> searches the layouts that put the most <b>host cells</b> inside the <b>yellow target band</b> (<code>c_peak</code>–<code>c_pre-fib</code>, ${n("cpeak.def")}–${n("cprefib.def")} ng/mL), keeping your tissue and signal values and the pattern (hexagonal or square). <b>Flat</b> varies the spacing, the depth and the cells per site; <b>Volume</b> also the number of depths (2–5) and the spacing between them; <b>Both</b> runs the two.</p>
+      <p><b>Only designs that respect the ceiling are admitted:</b> at most O* of the host cells above the fibrotic ceiling (red, <code>&gt; c_fib</code>; ${n("ostar")} % now). The project's ideal density is the smallest dose with C ≥ C* <i>and</i> O ≤ O*, so a design that pushes cells into the red fibrotic zone is excluded.</p>
+      <p>The plot shows every design evaluated (faint dots, admitted or not): share of host cells in the yellow target against dose in cells per cm². The line through the larger dots is the <b>front</b>: for each dose the highest yellow-target coverage among the admitted designs. The diamond is your design. Use ◀ ▶ (or click a point) to <b>cycle through the solutions</b> along the front, from low to high dose; each is shown in the maps at once. <b>Back to my design</b> restores what you had.</p>
       <p>How: about 14 spacings from 80 µm to 2 mm, 13 doses from 10³ to 10⁶ cells per site, 8 depths (flat) or 2–5 depths with 6 spacings and 6 middle depths (volume), all with every cluster inside the dermis and no two clusters overlapping; each design is scored on one periodic cell (12 × 12 points at 16 depths, weighted by host cells). The search runs in the background and takes a few seconds.</p>
       <p>With the <b>depth-resolved</b> dermis (the default) the signal of a site depends on its depth but not on the spacing, so one table per injection depth is built once and every layout is a sum of look-ups: the search is already the exact value. With the <b>averaged</b> dermis each level is scored with the decay length of its own depth, from field tables at a few decay lengths at most 15 % apart, and the solutions shown are re-evaluated exactly. See <a href="#help/model/layers" data-help="model/layers">A dermis with depth</a>.</p>
       <p>The optimum depends on values measured in other tissues or still placeholders (secretion, thresholds, implant half-life): read it as a demonstration of the trade-offs until those are measured.</p>`],
@@ -3471,14 +3527,20 @@ function buildHelp() {
 function defaultGap() {                                            // the default design, by the default dermis model
   const p = Object.fromEntries(PARAMS.map(d => [d.key, d.def])), ks = levelKernels(p), d = ks[0].d, h = holePoint("hex", p.a);
   const peak = levelKernels({ ...p, levels: 1 })[0].inPlane(0);      // the centre of one site alone
-  return { peak: peak / d.perNgml, centre: d.con / peak, worst: d.con / latticeAt(p, ks, "hex", p.a, h[0], h[1], p.z0) };
+  const worst = latticeAt(p, ks, "hex", p.a, h[0], h[1], p.z0);
+  return { peak: peak / d.perNgml, centre: d.con / peak, worst: d.con / worst,
+    peakCentre: d.cpeak / peak, peakWorst: d.cpeak / worst };
 }
 function fillHelpNumbers() {
   const g = defaultGap();
   const P0 = Object.fromEntries(PARAMS.map(d => [d.key, d.def]));
   const extra = { gap: () => fmt(17 / (secC.width / S.p.L)), cellshare: () => (100 * cellularShare(S.p)).toFixed(1),
     papshare: () => (100 * papillaryCellShare(P0)).toFixed(0), papthick: () => (100 * Math.min(P0.hpap, P0.H) / P0.H).toFixed(0),
-    gapPeak: () => g.peak.toFixed(2), gapCentre: () => g.centre.toFixed(0), gapWorst: () => g.worst.toFixed(0) };
+    agedFloor: () => (P0.con * P0.sage).toFixed(2),
+    gapPeak: () => g.peak.toFixed(2),
+    gapFloorCentre: () => g.centre.toFixed(1), gapFloorWorst: () => g.worst.toFixed(1),
+    gapPeakCentre: () => g.peakCentre.toFixed(1), gapPeakWorst: () => g.peakWorst.toFixed(1),
+    gapCentre: () => g.centre.toFixed(1), gapWorst: () => g.worst.toFixed(1) };
   for (const el of document.querySelectorAll("[data-n]")) { const [k, f] = el.dataset.n.split("."); const def = PDEF[k]; el.textContent = extra[k] ? extra[k]() : def ? fmt(f === "def" ? def.def : S.p[k]) : "?"; }
 }
 const topics = () => [...help.querySelectorAll("section[data-topic]")];
@@ -3584,7 +3646,7 @@ window.__drv = {
   siteField: (rho, z) => derived(S.p).Qt * tableAt(siteTable(S.p, S.p.z0), rho, z),   // depth-resolved: one site at z0
   dermisModel: () => DERMIS_MODELS[dermisModel(S.p)],
   criticalSpacing: () => criticalSpacing(S.p, geoPattern()),
-  metrics: () => ({ plane: fractions(lastMapGrid.vals, F.d), ...viewCoverage(F, S.p, 36, 40) }),
+  metrics: () => ({ plane: fractions(lastMapGrid.vals, F.d), planeBands: bands(lastMapGrid.vals, F.d), ...viewCoverage(F, S.p, 36, 40) }),
   optimise: (mode = "flat", opts) => optimise({ ...S.p }, geoPattern(), mode, opts),
   runOptimiser, opt: () => S.opt, worker: () => !!worker, curve: () => curve,
   runMC, mc: () => S.mc, realise: (seed = 1, n) => realise({ ...S.p }, mcPattern(), seed, n, S.pattern === "custom" ? S.custom : null),

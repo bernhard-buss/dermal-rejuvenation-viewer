@@ -2,6 +2,12 @@
 
 Newest version first. Each entry says what you can do or see differently.
 
+## 0.22.0 — 2026-12-02
+
+- **Pooled signal: Total active TGF-β (β1–β3).** Instead of TGF-β3 alone, the signal now pools all three canonical isoforms expressed in skin (1:5:3 transcript ratio and ~20–30 % per-isoform collagen/CTGF maintenance share), multiplying baseline active secretion 3× from 8 to 24 pg/10⁶ cells/day.
+- **Layered therapeutic window with danger levels.** Four thresholds replace the single on/off window: young-cell activation floor `c_on = 0.1` ng/mL (scaled by `s_age` → gentle teal), optimal peak rejuvenation band `c_peak = 1` to `c_pre-fib = 5` ng/mL (gold yellow, maximised by **Optimise**), pre-fibrotic warning `c_pre-fib = 5` to `c_fib = 10` ng/mL (orange), and fibrotic ceiling `c_fib = 10` ng/mL (red). Maps, cross-sections, contours, coverage bars, charts and Robustness plots show all five bands.
+- **Age-interpolated receptor sensitivity `s_age`.** Step 1 now interpolates relative TβRII surface binding by age (`1.0` at ≤ 26 y to `0.1` at ≥ 83 y, up to 90 % loss), raising `s_age` smoothly from `1×` (young) to `6.79×` (80 y default, aged floor `0.68` ng/mL) and `10×` (83+ y).
+
 ## 0.21.0 — 2026-11-30
 
 - **Physical bounds shown in the Coverage panel and step 2.** Step 2 now shows the chemical-only ceiling on the decay length λ (`√(D / k_chem)`), and the Coverage panel warns whenever λ crosses it (where cellular uptake drops to zero). The Coverage panel also reports the geometric **cluster packing** (volume and equivalent spacing per cell inside radius R) and highlights values tighter than 10 µm/cell.

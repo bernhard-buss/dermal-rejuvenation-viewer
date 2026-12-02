@@ -9,7 +9,7 @@ const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const block = html.match(/\/\/ >>> physics([\s\S]*?)\/\/ <<< physics/);
 if (!block) { console.error("physics block not found in index.html"); process.exit(1); }
 const api = new Function(`"use strict";${block[1]}
-  return { derived, kernel, buildField, latticeAt, holePoint, criticalSpacing, singleReach, sitesPerCm2, fractions, unitCellFractions, unitCellCoverage, viewCoverage, levelDepths, nLevels, optimise, clustersApart,
+  return { derived, kernel, buildField, latticeAt, holePoint, criticalSpacing, singleReach, sitesPerCm2, bands, fractions, unitCellFractions, unitCellCoverage, viewCoverage, levelDepths, nLevels, optimise, clustersApart,
     dermisModel, depthSamples, papillaryCellShare, besselJ, j0Zeros, depthGrid, nModes, siteTable, siteColumns, tableAt, tableCol, DEPTH,
     survival, hill, timeAbove, windowTimes, median, exposure, scaffoldPlan, scaffoldPositions,
     tissueProfile, tissueEffective, reductionIsFaithful, cellularShare, chemicalLambda, clusterPacking, levelKernels, images, boundaryWeights, fatClosed,
@@ -29,7 +29,7 @@ function close(what, got, want, tol = rtol, floor = 1e-300) {
   else if (!bothNaN && Number.isFinite(err) && err > worst) { worst = err; worstAt = what; }
 }
 
-const DMAP = { k: "k", kap: "kap", lam: "lam", D: "D", thalf: "thalf", qcell: "qcell", Q: "Q", surv: "surv", Qt: "Qt", per_ngml: "perNgml", con: "con", cfib: "cfib", rc: "rc" };
+const DMAP = { k: "k", kap: "kap", lam: "lam", D: "D", thalf: "thalf", qcell: "qcell", Q: "Q", surv: "surv", Qt: "Qt", per_ngml: "perNgml", con: "con", cpeak: "cpeak", cprefib: "cprefib", cfib: "cfib", rc: "rc" };
 for (const c of golden.cases) {
   const p = c.params, d = api.derived(p), f = api.kernel(p, d), tiny = 1e-6 * d.con;
   for (const [py, js] of Object.entries(DMAP)) close(`${c.name} derived.${py}`, d[js], c.derived[py]);
@@ -69,15 +69,17 @@ for (const c of golden.cases) {
   for (const [x, v] of c.time_above) close(`${c.name} timeAbove(${x})`, api.timeAbove(x * d.con, d.con, p.tsurv), v, 1e-12);
   api.levelDepths(p).forEach((z, i) => close(`${c.name} depth[${i}]`, z, c.depths[i], 1e-12));
   const vc = api.viewCoverage(F, p, c.view.nxy, c.view.nz);       // coverage of the view: by host cells and by volume
-  for (const k of ["cells", "volume"]) vc[k].forEach((v, i) => close(`${c.name} view ${k}[${i}]`, v, c.view[k][i], 1e-12));
+  for (const k of ["cells", "volume", "bands", "bands_volume"]) if (c.view[k]) vc[k].forEach((v, i) => close(`${c.name} view ${k}[${i}]`, v, c.view[k][i], 1e-12));
   if (c.lattice) {
     for (const [a, x, y, z, v] of c.lattice) close(`${c.name} lattice(a=${a}, z=${z})`, api.latticeAt(p, ks, c.pattern, a, x, y, z), v, rtol, tiny);
     close(`${c.name} critical spacing`, api.criticalSpacing(p, c.pattern).a, c.critical_spacing ?? NaN, 1e-8);
     close(`${c.name} sites/cm²`, api.sitesPerCm2(c.pattern, p.a, api.nLevels(p)), c.sites_per_cm2);
     for (const [a, ...fr] of c.unit_cell.rows) { const cov = api.unitCellCoverage(p, c.pattern, a, c.unit_cell.nu, c.unit_cell.nz);
       [...cov.cells, ...cov.volume].forEach((v, i) => close(`${c.name} unit cell a=${a} ${i < 3 ? "cells" : "volume"}[${i % 3}]`, v, fr[i], 1e-12)); }
+    for (const [a, ...br] of c.unit_cell.bands ?? []) { const cov = api.unitCellCoverage(p, c.pattern, a, c.unit_cell.nu, c.unit_cell.nz);
+      [...cov.bands, ...cov.bands_volume].forEach((v, i) => close(`${c.name} unit cell bands a=${a} ${i < 5 ? "cells" : "volume"}[${i % 5}]`, v, br[i], 1e-12)); }
     const ex = api.exposure(p, c.pattern, p.a, c.exposure.nu, c.exposure.nz);
-    for (const k of ["activation", "ever", "days_mean", "days_median", "days_max"])
+    for (const k of ["activation", "ever", "days_mean", "days_median", "days_max", "peak_days_mean"])
       close(`${c.name} exposure.${k}`, ex[k], c.exposure[k], 1e-12);
     // the injection scaffold: needle tracks, pitch, densities and the array over the patch
     const pl = api.scaffoldPlan(p, c.pattern), want = c.scaffold;
@@ -105,8 +107,8 @@ for (const g of golden.optimise ?? []) {
     want.front.forEach((w, i) => {
       const s = got.front[i];
       for (const k of ["a", "levels", "dz", "z0", "ncells", "cells_per_cm2"]) close(`${tag}[${i}].${k}`, s[k], w[k], 1e-9);
-      for (const k of ["window", "below", "above"]) close(`${tag}[${i}].${k}`, s[k], w[k], 1e-12);
-      for (const k of ["window", "below", "above", "volume"]) close(`${tag}[${i}].exact.${k}`, s.exact[k], w.exact[k], 1e-12);
+      for (const k of ["window", "yellow", "gentle", "orange", "below", "above"]) close(`${tag}[${i}].${k}`, s[k], w[k], 1e-12);
+      for (const k of ["window", "yellow", "gentle", "orange", "below", "above", "volume", "yellow_volume"]) close(`${tag}[${i}].exact.${k}`, s.exact[k], w.exact[k], 1e-12);
     });
   }
 }
@@ -147,7 +149,7 @@ if (golden.mc) {
     const tiny = 1e-6 * api.derived(c.params).con;
     for (const run of c.runs) {
       const got = api.realise(c.params, c.pattern, run.seed, c.n_targets);
-      for (const k of ["coverage", "below", "above", "coverage_all", "days", "n_eff"]) close(`${c.name} seed ${run.seed} ${k}`, got[k], run[k], 1e-9);
+      for (const k of ["coverage", "below", "gentle", "yellow", "orange", "above", "coverage_all", "days", "n_eff"]) close(`${c.name} seed ${run.seed} ${k}`, got[k], run[k], 1e-9);
       run.depths.forEach((v, l) => close(`${c.name} seed ${run.seed} depth ${l}`, got.depths[l], v, 1e-12));
       for (const k of ["n_host", "n_senescent"]) close(`${c.name} seed ${run.seed} ${k}`, got[k], run[k], 0);
       for (const k of ["hpap", "rpap", "cells"]) close(`${c.name} seed ${run.seed} donor.${k}`, got.donor[k], run.donor[k], 1e-12);
@@ -162,7 +164,7 @@ if (golden.mc) {
     for (const [zp, want] of c.inserted) api.insertedDepths(c.params, [60, 500, 1400], zp).forEach((v, i) => close(`${c.name} inserted(${zp})[${i}]`, v, want[i], 1e-12));
     const m = api.monteCarlo(c.params, c.pattern, c.mc.n, c.mc.seed, c.n_targets);
     for (const k of ["n", "mean", "sd", "se", "p_hit", "se_p", "p_cov", "p_safe", "sd_noise", "sd_tissue", "q05", "q50", "q95",
-                     "above_mean", "all_mean", "days_mean"]) close(`${c.name} mc.${k}`, m[k], c.mc[k], 1e-9);
+                     "above_mean", "yellow_mean", "all_mean", "days_mean"]) close(`${c.name} mc.${k}`, m[k], c.mc[k], 1e-9);
   }
 }
 // robustness along a front: every design over the same tissues (tissues outside, designs inside)
