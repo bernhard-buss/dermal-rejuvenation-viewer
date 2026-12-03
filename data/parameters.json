@@ -75,7 +75,7 @@
    "sources": [
     "roy2024implanting"
    ],
-   "note": "Default: the 2-mm-deep dermal region of the reconstructed skin model ({cite:roy2024implanting#9}). Human dermis is thicker at most trunk sites — papillary plus reticular comes to 2.7 mm periumbilical in donors over 55 ({cite:arnalforne2024dermis#2}) and 2.4–2.9 mm on abdomen and back by 50 MHz ultrasound ({cite:wang2025ultrasound#1,4}). The body site and sex of the basic model set it from the ultrasound study; the skin model is the default site."
+   "note": "Default: the 2-mm-deep dermal region of the reconstructed skin model ({cite:roy2024implanting#9}). Human dermis is thicker at most trunk sites — papillary plus reticular comes to 2.7 mm periumbilical in donors over 55 ({cite:arnalforne2024dermis#5}) and 2.4–2.9 mm on abdomen and back by 50 MHz ultrasound ({cite:wang2025ultrasound#1,4}). The body site and sex of the basic model set it from the ultrasound study; the skin model is the default site."
   },
   {
    "key": "sage",
@@ -145,7 +145,7 @@
     "boone2015hdoct",
     "querleux2009ethnic"
    ],
-   "note": "Depth of the papillary dermis, the denser-celled upper layer. Default: 101.2 ± 21.4 µm, measured on photoprotected periumbilical skin of donors aged 58–79 (the study's group of 55 and over) — the age group this project is about; the same study gives 71–77 µm below 55 and a reticular dermis of 2.6–3.8 mm ({cite:arnalforne2024dermis#2}). Post-auricular skin of men around 68 gave 133 ± 22 µm ({cite:hachmo2021papillary#1}). The papillary dermis is thus a few per cent of the dermis, not the 20 % that ultrasound reviews assume. What it is: the histological band of thin collagen bundles beneath the dermal–epidermal junction in fixed autopsy skin, not the depth to the subpapillary vascular plexus (330 ± 26 µm in four biopsies, {cite:pedrazzani2020lcoct#2}), about four times deeper. Caveat, the age trend is contested: histology finds it thicker with age (the same group, 45 autopsies: +0.36 µm per year, R² = 0.26, {cite:marcosgarces2014collagen#1}; both attribute it to water and GAG, not to more fibres), whereas in vivo intensity-profile OCT finds it thinner, 94.4 → 52.4 µm on the cheek from 22–27 to 61–69 y ({cite:pedrazzani2020lcoct#1}) and 63.75 → 30.75 µm on the sun-protected upper arm from 20–39 to 60–79 y ({cite:boone2015hdoct#1}); 150 MHz ultrasound with OCT finds no change ({cite:querleux2009ethnic#1}). Site and sun exposure do not explain it (the protected upper arm thins too); the measurement does. The value is the histological one and stays; see docs/papillary-dermis-thickness.md (claims L22 to L29)."
+   "note": "Depth of the papillary dermis, the denser-celled upper layer. Default: 101.2 ± 21.4 µm, measured on photoprotected periumbilical skin of donors aged 58–79 (the study's group of 55 and over) — the age group this project is about; the same study gives 71–77 µm below 55 and a reticular dermis of 2.6–3.8 mm ({cite:arnalforne2024dermis#5}). Post-auricular skin of men around 68 gave 133 ± 22 µm ({cite:hachmo2021papillary#1}). The papillary dermis is thus a few per cent of the dermis, not the 20 % that ultrasound reviews assume. What it is: the histological band of thin collagen bundles beneath the dermal–epidermal junction in fixed autopsy skin, not the depth to the subpapillary vascular plexus (330 ± 26 µm in four biopsies, {cite:pedrazzani2020lcoct#2}), about four times deeper. Caveat, the age trend is contested: histology finds it thicker with age (the same group, 45 autopsies: +0.36 µm per year, R² = 0.26, {cite:marcosgarces2014collagen#1}; both attribute it to water and GAG, not to more fibres), whereas in vivo intensity-profile OCT finds it thinner, 94.4 → 52.4 µm on the cheek from 22–27 to 61–69 y ({cite:pedrazzani2020lcoct#1}) and 63.75 → 30.75 µm on the sun-protected upper arm from 20–39 to 60–79 y ({cite:boone2015hdoct#1}); 150 MHz ultrasound with OCT finds no change ({cite:querleux2009ethnic#1}). Site and sun exposure do not explain it (the protected upper arm thins too); the measurement does. The value is the histological one and stays; see docs/papillary-dermis-thickness.md (claims L22 to L29)."
   },
   {
    "key": "rpap",
@@ -5020,6 +5020,7 @@
     "text": "held at the class mean of the youngest class (skin types I–II: 5.7 at 18–25 y, 3.9 at 35–45 y, 0.9 at 65–75 y; each class at its middle); confocal microscopy, full papillae per 500 × 500 µm² image; women; back of the hand and dorsal and volar forearm pooled",
     "source": "lagarrigue2012papilla",
     "source_claims": [
+     "lagarrigue2012papilla.1",
      "lagarrigue2012papilla.2"
     ]
    },
@@ -5028,6 +5029,7 @@
     "text": "interpolated between the class means (skin types I–II: 5.7 at 18–25 y, 3.9 at 35–45 y, 0.9 at 65–75 y; each class at its middle); confocal microscopy, full papillae per 500 × 500 µm² image; women; back of the hand and dorsal and volar forearm pooled",
     "source": "lagarrigue2012papilla",
     "source_claims": [
+     "lagarrigue2012papilla.1",
      "lagarrigue2012papilla.2"
     ]
    },
@@ -5036,6 +5038,7 @@
     "text": "the class mean (skin types I–II: 5.7 at 18–25 y, 3.9 at 35–45 y, 0.9 at 65–75 y; each class at its middle); confocal microscopy, full papillae per 500 × 500 µm² image; women; back of the hand and dorsal and volar forearm pooled",
     "source": "lagarrigue2012papilla",
     "source_claims": [
+     "lagarrigue2012papilla.1",
      "lagarrigue2012papilla.2"
     ]
    },
@@ -5044,6 +5047,7 @@
     "text": "the class mean of the oldest class (skin types I–II: 5.7 at 18–25 y, 3.9 at 35–45 y, 0.9 at 65–75 y; each class at its middle); confocal microscopy, full papillae per 500 × 500 µm² image; women; back of the hand and dorsal and volar forearm pooled",
     "source": "lagarrigue2012papilla",
     "source_claims": [
+     "lagarrigue2012papilla.1",
      "lagarrigue2012papilla.2"
     ]
    },
@@ -5052,6 +5056,7 @@
     "text": "held at the class mean of the oldest class (skin types I–II: 5.7 at 18–25 y, 3.9 at 35–45 y, 0.9 at 65–75 y; each class at its middle); confocal microscopy, full papillae per 500 × 500 µm² image; women; back of the hand and dorsal and volar forearm pooled",
     "source": "lagarrigue2012papilla",
     "source_claims": [
+     "lagarrigue2012papilla.1",
      "lagarrigue2012papilla.2"
     ]
    },
@@ -5060,6 +5065,7 @@
     "text": "held at the class mean of the youngest class (skin types III: 6.4 at 18–25 y, 4.4 at 35–45 y, 2.3 at 65–75 y; each class at its middle); confocal microscopy, full papillae per 500 × 500 µm² image; women; back of the hand and dorsal and volar forearm pooled",
     "source": "lagarrigue2012papilla",
     "source_claims": [
+     "lagarrigue2012papilla.1",
      "lagarrigue2012papilla.2"
     ]
    },
@@ -5068,6 +5074,7 @@
     "text": "interpolated between the class means (skin types III: 6.4 at 18–25 y, 4.4 at 35–45 y, 2.3 at 65–75 y; each class at its middle); confocal microscopy, full papillae per 500 × 500 µm² image; women; back of the hand and dorsal and volar forearm pooled",
     "source": "lagarrigue2012papilla",
     "source_claims": [
+     "lagarrigue2012papilla.1",
      "lagarrigue2012papilla.2"
     ]
    },
@@ -5076,6 +5083,7 @@
     "text": "the class mean (skin types III: 6.4 at 18–25 y, 4.4 at 35–45 y, 2.3 at 65–75 y; each class at its middle); confocal microscopy, full papillae per 500 × 500 µm² image; women; back of the hand and dorsal and volar forearm pooled",
     "source": "lagarrigue2012papilla",
     "source_claims": [
+     "lagarrigue2012papilla.1",
      "lagarrigue2012papilla.2"
     ]
    },
@@ -5084,6 +5092,7 @@
     "text": "the class mean of the oldest class (skin types III: 6.4 at 18–25 y, 4.4 at 35–45 y, 2.3 at 65–75 y; each class at its middle); confocal microscopy, full papillae per 500 × 500 µm² image; women; back of the hand and dorsal and volar forearm pooled",
     "source": "lagarrigue2012papilla",
     "source_claims": [
+     "lagarrigue2012papilla.1",
      "lagarrigue2012papilla.2"
     ]
    },
@@ -5092,6 +5101,7 @@
     "text": "held at the class mean of the oldest class (skin types III: 6.4 at 18–25 y, 4.4 at 35–45 y, 2.3 at 65–75 y; each class at its middle); confocal microscopy, full papillae per 500 × 500 µm² image; women; back of the hand and dorsal and volar forearm pooled",
     "source": "lagarrigue2012papilla",
     "source_claims": [
+     "lagarrigue2012papilla.1",
      "lagarrigue2012papilla.2"
     ]
    },
@@ -5100,6 +5110,7 @@
     "text": "held at the class mean of the youngest class (skin types IV: 7.5 at 18–25 y, 5.8 at 35–45 y, 2.3 at 65–75 y; each class at its middle); confocal microscopy, full papillae per 500 × 500 µm² image; women; back of the hand and dorsal and volar forearm pooled",
     "source": "lagarrigue2012papilla",
     "source_claims": [
+     "lagarrigue2012papilla.1",
      "lagarrigue2012papilla.2"
     ]
    },
@@ -5108,6 +5119,7 @@
     "text": "interpolated between the class means (skin types IV: 7.5 at 18–25 y, 5.8 at 35–45 y, 2.3 at 65–75 y; each class at its middle); confocal microscopy, full papillae per 500 × 500 µm² image; women; back of the hand and dorsal and volar forearm pooled",
     "source": "lagarrigue2012papilla",
     "source_claims": [
+     "lagarrigue2012papilla.1",
      "lagarrigue2012papilla.2"
     ]
    },
@@ -5116,6 +5128,7 @@
     "text": "the class mean (skin types IV: 7.5 at 18–25 y, 5.8 at 35–45 y, 2.3 at 65–75 y; each class at its middle); confocal microscopy, full papillae per 500 × 500 µm² image; women; back of the hand and dorsal and volar forearm pooled",
     "source": "lagarrigue2012papilla",
     "source_claims": [
+     "lagarrigue2012papilla.1",
      "lagarrigue2012papilla.2"
     ]
    },
@@ -5124,6 +5137,7 @@
     "text": "the class mean of the oldest class (skin types IV: 7.5 at 18–25 y, 5.8 at 35–45 y, 2.3 at 65–75 y; each class at its middle); confocal microscopy, full papillae per 500 × 500 µm² image; women; back of the hand and dorsal and volar forearm pooled",
     "source": "lagarrigue2012papilla",
     "source_claims": [
+     "lagarrigue2012papilla.1",
      "lagarrigue2012papilla.2"
     ]
    },
@@ -5132,6 +5146,7 @@
     "text": "held at the class mean of the oldest class (skin types IV: 7.5 at 18–25 y, 5.8 at 35–45 y, 2.3 at 65–75 y; each class at its middle); confocal microscopy, full papillae per 500 × 500 µm² image; women; back of the hand and dorsal and volar forearm pooled",
     "source": "lagarrigue2012papilla",
     "source_claims": [
+     "lagarrigue2012papilla.1",
      "lagarrigue2012papilla.2"
     ]
    },
@@ -5140,6 +5155,7 @@
     "text": "held at the class mean of the youngest class (skin types V–VI: 8.9 at 18–25 y, 6.6 at 35–45 y, 5.6 at 65–75 y; each class at its middle); confocal microscopy, full papillae per 500 × 500 µm² image; women; back of the hand and dorsal and volar forearm pooled",
     "source": "lagarrigue2012papilla",
     "source_claims": [
+     "lagarrigue2012papilla.1",
      "lagarrigue2012papilla.2"
     ]
    },
@@ -5148,6 +5164,7 @@
     "text": "interpolated between the class means (skin types V–VI: 8.9 at 18–25 y, 6.6 at 35–45 y, 5.6 at 65–75 y; each class at its middle); confocal microscopy, full papillae per 500 × 500 µm² image; women; back of the hand and dorsal and volar forearm pooled",
     "source": "lagarrigue2012papilla",
     "source_claims": [
+     "lagarrigue2012papilla.1",
      "lagarrigue2012papilla.2"
     ]
    },
@@ -5156,6 +5173,7 @@
     "text": "the class mean (skin types V–VI: 8.9 at 18–25 y, 6.6 at 35–45 y, 5.6 at 65–75 y; each class at its middle); confocal microscopy, full papillae per 500 × 500 µm² image; women; back of the hand and dorsal and volar forearm pooled",
     "source": "lagarrigue2012papilla",
     "source_claims": [
+     "lagarrigue2012papilla.1",
      "lagarrigue2012papilla.2"
     ]
    },
@@ -5164,6 +5182,7 @@
     "text": "the class mean of the oldest class (skin types V–VI: 8.9 at 18–25 y, 6.6 at 35–45 y, 5.6 at 65–75 y; each class at its middle); confocal microscopy, full papillae per 500 × 500 µm² image; women; back of the hand and dorsal and volar forearm pooled",
     "source": "lagarrigue2012papilla",
     "source_claims": [
+     "lagarrigue2012papilla.1",
      "lagarrigue2012papilla.2"
     ]
    },
@@ -5172,6 +5191,7 @@
     "text": "held at the class mean of the oldest class (skin types V–VI: 8.9 at 18–25 y, 6.6 at 35–45 y, 5.6 at 65–75 y; each class at its middle); confocal microscopy, full papillae per 500 × 500 µm² image; women; back of the hand and dorsal and volar forearm pooled",
     "source": "lagarrigue2012papilla",
     "source_claims": [
+     "lagarrigue2012papilla.1",
      "lagarrigue2012papilla.2"
     ]
    },

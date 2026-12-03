@@ -2,6 +2,10 @@
 
 Newest version first. Each entry says what you can do or see differently.
 
+## 0.23.1 — 2026-12-03
+
+- **References follow two merged claims, and the epidermis lists all its sources.** The papillary-dermis notes now cite the per-group table of Arnal-Forné 2024, which also gives the reticular dermis of each group; the junction density cites both claims of Lagarrigue 2012. No value changes.
+
 ## 0.23.0 — 2026-12-03
 
 - **References name the claim they rest on.** A reference such as Fisher 2016 now points at one claim of the paper in the atlas (its number after `#`), and hovering it shows that claim's wording; the References page lists each paper's claims with where they stand in the paper. The wording comes from a new file, `data/claims.js`, which holds only the cited claims; if it is missing, a banner says so and the references still work.
