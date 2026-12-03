@@ -82,6 +82,7 @@ const ctx = {
 ctx.window = ctx;
 vm.createContext(ctx);
 vm.runInContext(readFileSync(new URL("../data/parameters.js", import.meta.url), "utf8"), ctx);
+vm.runInContext(readFileSync(new URL("../data/claims.js", import.meta.url), "utf8"), ctx);
 
 try {
   vm.runInContext(script, ctx, { filename: "index.html" });

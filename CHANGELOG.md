@@ -2,6 +2,12 @@
 
 Newest version first. Each entry says what you can do or see differently.
 
+## 0.23.0 — 2026-12-03
+
+- **References name the claim they rest on.** A reference such as Fisher 2016 now points at one claim of the paper in the atlas (its number after `#`), and hovering it shows that claim's wording; the References page lists each paper's claims with where they stand in the paper. The wording comes from a new file, `data/claims.js`, which holds only the cited claims; if it is missing, a banner says so and the references still work.
+- **Several statements were reworded to what the papers show.** The three TGF-β isoforms bind the signalling receptors with different affinity and betaglycan with similar affinity (Cheifetz 1990, cell lines, not skin), instead of "shared receptor complexes"; aged fibroblasts respond less to TGF-β in tensed matrices but not in relaxed ones (Liao 2026); the uptake in the epidermis notes that no keratinocytes or dermal fibroblasts were measured (Wakefield 1987); the secretion of rejuvenated cells is unknown, with fetal fibroblasts as the nearest proxy (Hanasono 2003). No value changes.
+- The epidermis of the skin model now cites the histology study it comes from (Sandby-Møller 2003), and a measured site without an age entry the site table.
+
 ## 0.22.0 — 2026-12-02
 
 - **Pooled signal: Total active TGF-β (β1–β3).** Instead of TGF-β3 alone, the signal now pools all three canonical isoforms expressed in skin (1:5:3 transcript ratio and ~20–30 % per-isoform collagen/CTGF maintenance share), multiplying baseline active secretion 3× from 8 to 24 pg/10⁶ cells/day.
